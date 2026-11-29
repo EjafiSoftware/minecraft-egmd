@@ -5,16 +5,20 @@ import net.datafaker.Faker;
 import net.minecraft.core.Direction.Axis;
 
 final class PortalFootprintFaker {
-    private static final Faker FAKER = new Faker();
     private static final int LOWEST_HOSTABLE_Y = BlockPosFaker.MIN_BUILD_Y + 2;
-    private static final int HIGHEST_HOSTABLE_Y = BlockPosFaker.MAX_BUILD_Y - PortalFrame.MIN_HEIGHT - 1;
+    private static final int HIGHEST_HOSTABLE_Y = BlockPosFaker.MAX_BUILD_Y - PortalFrameFaker.MIN_HEIGHT - 1;
 
-    private final BlockPosFaker origin =
-            new BlockPosFaker().withY(FAKER.number().numberBetween(LOWEST_HOSTABLE_Y, HIGHEST_HOSTABLE_Y + 1));
-    private Axis axis = generateAxis();
+    private final BlockPosFaker origin;
+    private Axis axis;
 
-    static Axis generateAxis() {
-        return FAKER.options().option(Axis.X, Axis.Z);
+    PortalFootprintFaker(Faker faker) {
+        origin =
+                new BlockPosFaker(faker).withY(faker.number().numberBetween(LOWEST_HOSTABLE_Y, HIGHEST_HOSTABLE_Y + 1));
+        axis = generateAxis(faker);
+    }
+
+    static Axis generateAxis(Faker faker) {
+        return faker.options().option(Axis.X, Axis.Z);
     }
 
     PortalFootprintFaker withOriginX(int x) {

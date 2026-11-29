@@ -1,7 +1,10 @@
 package com.ejafi.egmd.dimension;
 
 import com.ejafi.egmd.Egmd;
+import com.ejafi.egmd.GameTestFakers;
 import com.ejafi.egmd.GameTestTemplates;
+import java.util.Set;
+import net.datafaker.Faker;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -19,74 +22,84 @@ public final class HostileMobGuardGameTests {
     private HostileMobGuardGameTests() {}
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void admits_refuses_zombie_when_destination_forbids_hostile_mobs(GameTestHelper helper) {
+    public static void can_enter_refuses_zombie_when_destination_forbids_hostile_mobs(GameTestHelper helper) {
+        Faker faker = GameTestFakers.create(helper);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, GameTestTemplates.EMPTY_7X7X7_CENTER);
 
-        boolean admitted =
-                HostileMobGuard.admits(zombie, RestrictionsFaker.generateIncluding(Restriction.NO_HOSTILE_MOBS));
+        boolean entered = HostileMobGuard.canEnter(zombie, generateForbiddingHostileMobs(faker));
 
-        helper.assertValueEqual(admitted, false, "zombie admitted");
+        helper.assertValueEqual(entered, false, "zombie can enter");
         helper.succeed();
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void admits_refuses_boat_when_it_carries_a_zombie_into_dimension_forbidding_hostile_mobs(
+    public static void can_enter_refuses_boat_when_it_carries_a_zombie_into_dimension_forbidding_hostile_mobs(
             GameTestHelper helper) {
+        Faker faker = GameTestFakers.create(helper);
         Boat boat = helper.spawn(EntityType.BOAT, GameTestTemplates.EMPTY_7X7X7_CENTER);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, GameTestTemplates.EMPTY_7X7X7_CENTER);
         zombie.startRiding(boat, true);
 
-        boolean admitted =
-                HostileMobGuard.admits(boat, RestrictionsFaker.generateIncluding(Restriction.NO_HOSTILE_MOBS));
+        boolean entered = HostileMobGuard.canEnter(boat, generateForbiddingHostileMobs(faker));
 
-        helper.assertValueEqual(admitted, false, "boat carrying a zombie admitted");
+        helper.assertValueEqual(entered, false, "boat carrying a zombie can enter");
         helper.succeed();
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void admits_accepts_cow_when_destination_forbids_hostile_mobs(GameTestHelper helper) {
+    public static void can_enter_accepts_cow_when_destination_forbids_hostile_mobs(GameTestHelper helper) {
+        Faker faker = GameTestFakers.create(helper);
         Cow cow = helper.spawn(EntityType.COW, GameTestTemplates.EMPTY_7X7X7_CENTER);
 
-        boolean admitted =
-                HostileMobGuard.admits(cow, RestrictionsFaker.generateIncluding(Restriction.NO_HOSTILE_MOBS));
+        boolean entered = HostileMobGuard.canEnter(cow, generateForbiddingHostileMobs(faker));
 
-        helper.assertValueEqual(admitted, true, "cow admitted");
+        helper.assertValueEqual(entered, true, "cow can enter");
         helper.succeed();
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void admits_accepts_wither_when_destination_forbids_hostile_mobs(GameTestHelper helper) {
+    public static void can_enter_accepts_wither_when_destination_forbids_hostile_mobs(GameTestHelper helper) {
+        Faker faker = GameTestFakers.create(helper);
         WitherBoss wither = helper.spawn(EntityType.WITHER, GameTestTemplates.EMPTY_7X7X7_CENTER);
 
-        boolean admitted =
-                HostileMobGuard.admits(wither, RestrictionsFaker.generateIncluding(Restriction.NO_HOSTILE_MOBS));
+        boolean entered = HostileMobGuard.canEnter(wither, generateForbiddingHostileMobs(faker));
 
-        helper.assertValueEqual(admitted, true, "wither admitted");
+        helper.assertValueEqual(entered, true, "wither can enter");
         helper.succeed();
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void admits_refuses_wither_when_it_carries_a_zombie_into_dimension_forbidding_hostile_mobs(
+    public static void can_enter_refuses_wither_when_it_carries_a_zombie_into_dimension_forbidding_hostile_mobs(
             GameTestHelper helper) {
+        Faker faker = GameTestFakers.create(helper);
         WitherBoss wither = helper.spawn(EntityType.WITHER, GameTestTemplates.EMPTY_7X7X7_CENTER);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, GameTestTemplates.EMPTY_7X7X7_CENTER);
         zombie.startRiding(wither, true);
 
-        boolean admitted =
-                HostileMobGuard.admits(wither, RestrictionsFaker.generateIncluding(Restriction.NO_HOSTILE_MOBS));
+        boolean entered = HostileMobGuard.canEnter(wither, generateForbiddingHostileMobs(faker));
 
-        helper.assertValueEqual(admitted, false, "wither carrying a zombie admitted");
+        helper.assertValueEqual(entered, false, "wither carrying a zombie can enter");
         helper.succeed();
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void admits_accepts_zombie_when_destination_allows_hostile_mobs(GameTestHelper helper) {
+    public static void can_enter_accepts_zombie_when_destination_allows_hostile_mobs(GameTestHelper helper) {
+        Faker faker = GameTestFakers.create(helper);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, GameTestTemplates.EMPTY_7X7X7_CENTER);
 
-        boolean admitted =
-                HostileMobGuard.admits(zombie, RestrictionsFaker.generateExcluding(Restriction.NO_HOSTILE_MOBS));
+        boolean entered = HostileMobGuard.canEnter(
+                zombie,
+                new RestrictionsFaker(faker)
+                        .withoutRestriction(Restriction.NO_HOSTILE_MOBS)
+                        .generate());
 
-        helper.assertValueEqual(admitted, true, "zombie admitted");
+        helper.assertValueEqual(entered, true, "zombie can enter");
         helper.succeed();
+    }
+
+    private static Set<Restriction> generateForbiddingHostileMobs(Faker faker) {
+        return new RestrictionsFaker(faker)
+                .withRestriction(Restriction.NO_HOSTILE_MOBS)
+                .generate();
     }
 }

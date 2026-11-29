@@ -5,12 +5,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -41,26 +43,27 @@ public final class PortalIgnitionHandler {
     private static final List<Axis> PORTAL_AXES = List.of(Axis.X, Axis.Z);
     private static final Map<Block, PortalVariant> VARIANTS_BY_FRAME = PortalVariants.ALL.stream()
             .collect(Collectors.toUnmodifiableMap(PortalVariant::frameBlock, Function.identity()));
+    private static final float IGNITION_SOUND_VOLUME = 1.0F;
+    private static final float IGNITION_PITCH_SPREAD = 0.4F;
+    private static final float IGNITION_PITCH_BASE = 0.8F;
 
     private PortalIgnitionHandler() {}
 
     @SubscribeEvent
     public static void onPlayerRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        switch (chooseIgnition(event)) {
+        switch (chooseIgnition(event.getLevel(), createAttempt(event))) {
             case Ignition.Ignored ignored -> {}
             case Ignition.MissingCorners missingCorners -> showCornerHint(event, missingCorners.variant());
             case Ignition.Lights lights -> light(event, lights);
         }
     }
 
-    static Ignition chooseIgnition(PlayerInteractEvent.RightClickBlock event) {
-        if (!isIgniter(event.getItemStack())) {
+    static Ignition chooseIgnition(BlockGetter level, IgnitionAttempt attempt) {
+        if (!isIgniter(attempt.igniter())) {
             return new Ignition.Ignored();
         }
 
-        Level level = event.getLevel();
-        Optional<IgnitionTarget> found =
-                findTarget(level, event.getHitVec()).filter(target -> mayIgnite(event, target));
+        Optional<IgnitionTarget> found = findTarget(level, attempt.hit()).filter(target -> canIgnite(attempt, target));
         if (found.isEmpty()) {
             return new Ignition.Ignored();
         }
@@ -79,23 +82,38 @@ public final class PortalIgnitionHandler {
 
         PortalCornerMaterials materials = PortalCornerMaterials.create(target.variant());
         return emptyFrames.stream()
-                .filter(frame -> materials.acceptsAll(frames.readCorners(frame)))
+                .filter(frame -> materials.canAcceptAll(frames.readCorners(frame)))
                 .findFirst()
                 .<Ignition>map(frame -> new Ignition.Lights(target.portalPos(), frame, portalBlock))
-                .orElseGet(() -> new Ignition.MissingCorners(target.variant()));
+                .orElseGet(() -> chooseCornerHint(attempt.dimension(), target.variant()));
+    }
+
+    private static Ignition chooseCornerHint(ResourceKey<Level> dimension, PortalVariant variant) {
+        return dimension.equals(Level.OVERWORLD) ? new Ignition.MissingCorners(variant) : new Ignition.Ignored();
     }
 
     static boolean isIgniter(ItemStack stack) {
         return stack.is(PORTAL_IGNITERS) || stack.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT);
     }
 
-    private static boolean mayIgnite(PlayerInteractEvent.RightClickBlock event, IgnitionTarget target) {
+    private static IgnitionAttempt createAttempt(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
-        return !player.isSpectator()
-                && event.getUseItem() != TriState.FALSE
-                && player.mayUseItemAt(target.portalPos(), target.face(), event.getItemStack())
-                && DimensionPortalBlock.resolveDestination(
-                                event.getLevel().dimension(),
+        ItemStack igniter = event.getItemStack();
+        return new IgnitionAttempt(
+                igniter,
+                event.getHitVec(),
+                event.getLevel().dimension(),
+                player.isSpectator(),
+                event.getUseItem(),
+                target -> player.mayUseItemAt(target.portalPos(), target.face(), igniter));
+    }
+
+    private static boolean canIgnite(IgnitionAttempt attempt, IgnitionTarget target) {
+        return !attempt.spectator()
+                && attempt.itemUse() != TriState.FALSE
+                && attempt.buildPermission().test(target)
+                && PortalTravel.resolveDestination(
+                                attempt.dimension(),
                                 target.variant().dimension().levelKey())
                         .isPresent();
     }
@@ -124,14 +142,15 @@ public final class PortalIgnitionHandler {
         }
 
         lights.portalBlock().fill(level, lights.frame());
-        SoundEvent sound = chargeIgniter(event);
+        IgniterKind kind = IgniterKind.of(event.getItemStack());
+        spendIgniter(event, kind);
         level.playSound(
                 null,
                 lights.portalPos(),
-                sound,
+                kind.getSound(),
                 SoundSource.BLOCKS,
-                1.0F,
-                level.getRandom().nextFloat() * 0.4F + 0.8F);
+                IGNITION_SOUND_VOLUME,
+                level.getRandom().nextFloat() * IGNITION_PITCH_SPREAD + IGNITION_PITCH_BASE);
         level.gameEvent(event.getEntity(), GameEvent.BLOCK_PLACE, lights.portalPos());
     }
 
@@ -140,25 +159,45 @@ public final class PortalIgnitionHandler {
     }
 
     private static void showCornerHint(PlayerInteractEvent.RightClickBlock event, PortalVariant variant) {
-        Level level = event.getLevel();
-        if (!level.isClientSide() && level.dimension().equals(Level.OVERWORLD)) {
+        if (!event.getLevel().isClientSide()) {
             event.getEntity().displayClientMessage(Component.translatable(variant.getCornerHintKey()), true);
         }
     }
 
-    private static SoundEvent chargeIgniter(PlayerInteractEvent.RightClickBlock event) {
+    private static void spendIgniter(PlayerInteractEvent.RightClickBlock event, IgniterKind kind) {
         ItemStack stack = event.getItemStack();
         Player player = event.getEntity();
-        if (stack.getItem() instanceof FireChargeItem) {
-            stack.consume(1, player);
-            return SoundEvents.FIRECHARGE_USE;
+        switch (kind) {
+            case CONSUMED -> stack.consume(1, player);
+            case DAMAGED -> stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(event.getHand()));
         }
-
-        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(event.getHand()));
-        return SoundEvents.FLINTANDSTEEL_USE;
     }
 
-    private record IgnitionTarget(BlockPos portalPos, Direction face, PortalVariant variant) {}
+    private enum IgniterKind {
+        CONSUMED,
+        DAMAGED;
+
+        static IgniterKind of(ItemStack stack) {
+            return stack.getItem() instanceof FireChargeItem ? CONSUMED : DAMAGED;
+        }
+
+        SoundEvent getSound() {
+            return switch (this) {
+                case CONSUMED -> SoundEvents.FIRECHARGE_USE;
+                case DAMAGED -> SoundEvents.FLINTANDSTEEL_USE;
+            };
+        }
+    }
+
+    record IgnitionTarget(BlockPos portalPos, Direction face, PortalVariant variant) {}
+
+    record IgnitionAttempt(
+            ItemStack igniter,
+            BlockHitResult hit,
+            ResourceKey<Level> dimension,
+            boolean spectator,
+            TriState itemUse,
+            Predicate<IgnitionTarget> buildPermission) {}
 
     sealed interface Ignition {
         record Ignored() implements Ignition {}

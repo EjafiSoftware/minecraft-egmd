@@ -1,12 +1,16 @@
 package com.ejafi.egmd.portal;
 
+import static com.ejafi.egmd.portal.PortalFrameFaker.MAX_HEIGHT;
+import static com.ejafi.egmd.portal.PortalFrameFaker.MAX_WIDTH;
+import static com.ejafi.egmd.portal.PortalFrameFaker.MIN_HEIGHT;
+import static com.ejafi.egmd.portal.PortalFrameFaker.MIN_WIDTH;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ejafi.egmd.BlockPosFaker;
+import com.ejafi.egmd.SeededFaker;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.datafaker.Faker;
 import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
@@ -14,27 +18,30 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class PortalFrameReaderTest {
-    private static final Faker FAKER = new Faker();
+    @RegisterExtension
+    final SeededFaker faker = new SeededFaker();
 
     private final FakeLevel level = new FakeLevel();
     private final DimensionPortalBlock portalBlock =
             PortalRegisters.getPortalBlock(PortalVariants.OVERWORLD_MINING).get();
     private final PortalFrameReader reader = new PortalFrameReader(level, portalBlock);
     private final PortalFrameBuilder frameBuilder = new PortalFrameBuilder(level, portalBlock.getFrameBlock());
-    private final BlockPos interiorMinCorner = new BlockPosFaker()
-            .withY(FAKER.number()
-                    .numberBetween(
-                            level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - PortalFrame.MAX_HEIGHT - 2))
+    private final BlockPos interiorMinCorner = new BlockPosFaker(faker)
+            .withY(faker.number()
+                    .numberBetween(level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - MAX_HEIGHT - 2))
             .generate();
-    private final int width = FAKER.number().numberBetween(PortalFrame.MIN_WIDTH, PortalFrame.MAX_WIDTH + 1);
-    private final int height = FAKER.number().numberBetween(PortalFrame.MIN_HEIGHT, PortalFrame.MAX_HEIGHT + 1);
+    private final int width = faker.number().numberBetween(MIN_WIDTH, MAX_WIDTH + 1);
+    private final int height = faker.number().numberBetween(MIN_HEIGHT, MAX_HEIGHT + 1);
     private final PortalFrame frame = createFrameAlongX(width, height);
 
     @Test
     void find_findsFrame_whenInteriorMeetsMinimumSize() {
-        PortalFrame smallest = createFrameAlongX(PortalFrame.MIN_WIDTH, PortalFrame.MIN_HEIGHT);
+        PortalFrame smallest = createFrameAlongX(MIN_WIDTH, MIN_HEIGHT);
         frameBuilder.build(smallest);
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
@@ -56,14 +63,14 @@ class PortalFrameReaderTest {
     void find_findsWholeFrame_whenStartedFromAnyInteriorCell() {
         frameBuilder.build(frame);
 
-        Optional<PortalFrame> found = reader.find(FAKER.options().nextElement(listInteriorCells()), Axis.X);
+        Optional<PortalFrame> found = reader.find(faker.options().nextElement(listInteriorCells()), Axis.X);
 
         assertThat(found).usingRecursiveComparison().isEqualTo(Optional.of(frame));
     }
 
     @Test
     void find_findsNoFrame_whenInteriorIsShorterThanMinimumHeight() {
-        frameBuilder.build(createFrameAlongX(width, PortalFrame.MIN_HEIGHT - 1));
+        frameBuilder.build(createFrameAlongX(width, MIN_HEIGHT - 1));
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
 
@@ -72,7 +79,7 @@ class PortalFrameReaderTest {
 
     @Test
     void find_findsNoFrame_whenInteriorIsNarrowerThanMinimumWidth() {
-        frameBuilder.build(createFrameAlongX(PortalFrame.MIN_WIDTH - 1, height));
+        frameBuilder.build(createFrameAlongX(MIN_WIDTH - 1, height));
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
 
@@ -81,7 +88,7 @@ class PortalFrameReaderTest {
 
     @Test
     void find_findsFrame_whenInteriorIsMaximumWidth() {
-        PortalFrame widest = createFrameAlongX(PortalFrame.MAX_WIDTH, height);
+        PortalFrame widest = createFrameAlongX(MAX_WIDTH, height);
         frameBuilder.build(widest);
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
@@ -91,7 +98,7 @@ class PortalFrameReaderTest {
 
     @Test
     void find_findsNoFrame_whenInteriorIsWiderThanMaximumWidth() {
-        frameBuilder.build(createFrameAlongX(PortalFrame.MAX_WIDTH + 1, height));
+        frameBuilder.build(createFrameAlongX(MAX_WIDTH + 1, height));
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
 
@@ -100,7 +107,7 @@ class PortalFrameReaderTest {
 
     @Test
     void find_findsFrame_whenInteriorIsMaximumHeight() {
-        PortalFrame tallest = createFrameAlongX(width, PortalFrame.MAX_HEIGHT);
+        PortalFrame tallest = createFrameAlongX(width, MAX_HEIGHT);
         frameBuilder.build(tallest);
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
@@ -110,7 +117,7 @@ class PortalFrameReaderTest {
 
     @Test
     void find_findsNoFrame_whenInteriorIsTallerThanMaximumHeight() {
-        frameBuilder.build(createFrameAlongX(width, PortalFrame.MAX_HEIGHT + 1));
+        frameBuilder.build(createFrameAlongX(width, MAX_HEIGHT + 1));
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
 
@@ -131,7 +138,7 @@ class PortalFrameReaderTest {
     void find_findsFrame_whenFireBurnsInsideTheFrame() {
         frameBuilder.build(frame);
         level.setBlock(
-                FAKER.options().nextElement(listInteriorCells()), Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+                faker.options().nextElement(listInteriorCells()), Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
 
@@ -143,7 +150,7 @@ class PortalFrameReaderTest {
         frameBuilder.build(frame);
         BlockState infested = Blocks.INFESTED_COBBLESTONE.defaultBlockState();
         level.setBlock(
-                interiorMinCorner.west().above(FAKER.number().numberBetween(0, height)), infested, Block.UPDATE_ALL);
+                interiorMinCorner.west().above(faker.number().numberBetween(0, height)), infested, Block.UPDATE_ALL);
         level.setBlock(interiorMinCorner.above(height), infested, Block.UPDATE_ALL);
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
@@ -174,7 +181,7 @@ class PortalFrameReaderTest {
     void isComplete_reportsIncomplete_whenOneInteriorPortalBlockIsMissing() {
         frameBuilder.build(frame);
         portalBlock.fill(level, frame);
-        level.removeBlock(FAKER.options().nextElement(listInteriorCells()), false);
+        level.removeBlock(faker.options().nextElement(listInteriorCells()), false);
 
         boolean complete = reader.isComplete(frame);
 
@@ -185,10 +192,10 @@ class PortalFrameReaderTest {
     void isEmpty_reportsOccupied_whenInteriorAlreadyHoldsPortalBlocks() {
         frameBuilder.build(frame);
         level.setBlock(
-                FAKER.options().nextElement(listInteriorCells()),
+                faker.options().nextElement(listInteriorCells()),
                 portalBlock
                         .defaultBlockState()
-                        .setValue(DimensionPortalBlock.AXIS, PortalFootprintFaker.generateAxis()),
+                        .setValue(DimensionPortalBlock.AXIS, PortalFootprintFaker.generateAxis(faker)),
                 Block.UPDATE_ALL);
 
         boolean empty = reader.isEmpty(frame);
@@ -229,7 +236,7 @@ class PortalFrameReaderTest {
 
     @Test
     void resolveInfestedHost_returnsBlockItself_whenStateIsNotInfested() {
-        Block block = FAKER.options().option(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
+        Block block = faker.options().option(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
 
         Block host = PortalFrameReader.resolveInfestedHost(block.defaultBlockState());
 
@@ -238,8 +245,8 @@ class PortalFrameReaderTest {
 
     @Test
     void readCorners_returnsStatesDiagonalToInterior_whenFrameIsMinimumSizeAlongXAxis() {
-        Map<PortalCorner, BlockState> corners = new PortalCornersFaker().generate();
-        PortalFrame smallest = createFrameAlongX(PortalFrame.MIN_WIDTH, PortalFrame.MIN_HEIGHT);
+        Map<PortalCorner, BlockState> corners = new PortalCornersFaker(faker).generate();
+        PortalFrame smallest = createFrameAlongX(MIN_WIDTH, MIN_HEIGHT);
         frameBuilder.withCorners(corners).build(smallest);
 
         Map<PortalCorner, BlockState> read = reader.readCorners(smallest);
@@ -249,9 +256,8 @@ class PortalFrameReaderTest {
 
     @Test
     void readCorners_returnsStatesDiagonalToInterior_whenFrameIsMinimumSizeAlongZAxis() {
-        Map<PortalCorner, BlockState> corners = new PortalCornersFaker().generate();
-        var smallest = new PortalFrame(
-                new BlockUtil.FoundRectangle(interiorMinCorner, PortalFrame.MIN_WIDTH, PortalFrame.MIN_HEIGHT), Axis.Z);
+        Map<PortalCorner, BlockState> corners = new PortalCornersFaker(faker).generate();
+        var smallest = new PortalFrame(new BlockUtil.FoundRectangle(interiorMinCorner, MIN_WIDTH, MIN_HEIGHT), Axis.Z);
         frameBuilder.withCorners(corners).build(smallest);
 
         Map<PortalCorner, BlockState> read = reader.readCorners(smallest);
@@ -259,15 +265,18 @@ class PortalFrameReaderTest {
         assertThat(read).isEqualTo(corners);
     }
 
-    @Test
-    void readCorners_returnsStatesDiagonalToInterior_whenFrameIsLargerThanMinimum() {
-        Map<PortalCorner, BlockState> corners = new PortalCornersFaker().generate();
+    @ParameterizedTest
+    @EnumSource(
+            value = Axis.class,
+            names = {"X", "Z"})
+    void readCorners_returnsStatesDiagonalToInterior_whenFrameIsLargerThanMinimum(Axis axis) {
+        Map<PortalCorner, BlockState> corners = new PortalCornersFaker(faker).generate();
         var larger = new PortalFrame(
                 new BlockUtil.FoundRectangle(
                         interiorMinCorner,
-                        FAKER.number().numberBetween(PortalFrame.MIN_WIDTH + 1, PortalFrame.MAX_WIDTH + 1),
-                        FAKER.number().numberBetween(PortalFrame.MIN_HEIGHT + 1, PortalFrame.MAX_HEIGHT + 1)),
-                PortalFootprintFaker.generateAxis());
+                        faker.number().numberBetween(MIN_WIDTH + 1, MAX_WIDTH + 1),
+                        faker.number().numberBetween(MIN_HEIGHT + 1, MAX_HEIGHT + 1)),
+                axis);
         frameBuilder.withCorners(corners).build(larger);
 
         Map<PortalCorner, BlockState> read = reader.readCorners(larger);

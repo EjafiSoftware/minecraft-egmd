@@ -3,10 +3,10 @@ package com.ejafi.egmd.portal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ejafi.egmd.BlockPosFaker;
+import com.ejafi.egmd.SeededFaker;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.stream.Stream;
-import net.datafaker.Faker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.tags.BlockTags;
@@ -17,24 +17,28 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class PortalPositionFinderTest {
-    private static final Faker FAKER = new Faker();
     private static final int BORDER_SIZE = 100;
     private static final int LOWEST_ORIGIN_COORDINATE = -49;
     private static final int HIGHEST_ORIGIN_COORDINATE = 47;
     private static final int HIGHEST_HOSTABLE_ORIGIN_Z = 48;
     private static final int MINIMUM_FORCED_Y = 70;
+    private static final int SPIRAL_RADIUS = 16;
     private static final DimensionType NETHER_LIKE = createDimensionType(0, 128);
     private static final int NETHER_LIKE_HIGHEST_FORCED_Y = 118;
+
+    @RegisterExtension
+    final SeededFaker faker = new SeededFaker();
 
     private final WorldBorder border = new WorldBorder();
     private final FakeLevel level = new FakeLevel();
     private final PortalFootprint footprint =
-            new PortalFootprintFaker().withAxis(Axis.X).generate();
+            new PortalFootprintFaker(faker).withAxis(Axis.X).generate();
 
     @Test
     void canHost_acceptsOrigin_whenFootprintIsOpenGround() {
@@ -72,7 +76,8 @@ class PortalPositionFinderTest {
 
     @Test
     void canHost_rejectsOrigin_whenDirtSitsInExitSpaceOfZAxisPortal() {
-        PortalFootprint alongZ = new PortalFootprintFaker().withAxis(Axis.Z).generate();
+        PortalFootprint alongZ =
+                new PortalFootprintFaker(faker).withAxis(Axis.Z).generate();
         level.setBlock(alongZ.origin().offset(-1, 0, 1), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
 
         boolean hostable = PortalPositionFinder.canHost(level, alongZ);
@@ -82,7 +87,7 @@ class PortalPositionFinderTest {
 
     @Test
     void canHost_rejectsOrigin_whenPlatformWouldSitOnBottomLayerOfWorld() {
-        PortalFootprint bottom = new PortalFootprintFaker()
+        PortalFootprint bottom = new PortalFootprintFaker(faker)
                 .withOriginY(level.getMinBuildHeight() + 1)
                 .generate();
 
@@ -93,8 +98,8 @@ class PortalPositionFinderTest {
 
     @Test
     void canHost_rejectsOrigin_whenTopFrameWouldExceedBuildHeight() {
-        PortalFootprint top = new PortalFootprintFaker()
-                .withOriginY(level.getMaxBuildHeight() - PortalFrame.MIN_HEIGHT)
+        PortalFootprint top = new PortalFootprintFaker(faker)
+                .withOriginY(level.getMaxBuildHeight() - PortalFrameFaker.MIN_HEIGHT)
                 .generate();
 
         boolean hostable = PortalPositionFinder.canHost(level, top);
@@ -152,9 +157,9 @@ class PortalPositionFinderTest {
     @Test
     void clampInsideBorder_pullsTargetInsideBorderMargin_whenTargetLiesOutsideBorder() {
         border.setSize(BORDER_SIZE);
-        BlockPos target = new BlockPosFaker()
-                .withX(FAKER.number().numberBetween(HIGHEST_ORIGIN_COORDINATE + 1, BlockPosFaker.HORIZONTAL_LIMIT))
-                .withZ(FAKER.number().numberBetween(-BlockPosFaker.HORIZONTAL_LIMIT, LOWEST_ORIGIN_COORDINATE))
+        BlockPos target = new BlockPosFaker(faker)
+                .withX(faker.number().numberBetween(HIGHEST_ORIGIN_COORDINATE + 1, BlockPosFaker.HORIZONTAL_LIMIT))
+                .withZ(faker.number().numberBetween(-BlockPosFaker.HORIZONTAL_LIMIT, LOWEST_ORIGIN_COORDINATE))
                 .generate();
 
         BlockPos clamped = PortalPositionFinder.clampInsideBorder(border, target);
@@ -165,9 +170,9 @@ class PortalPositionFinderTest {
     @Test
     void clampInsideBorder_keepsTarget_whenTargetLiesInsideBorderMargin() {
         border.setSize(BORDER_SIZE);
-        BlockPos target = new BlockPosFaker()
-                .withX(FAKER.number().numberBetween(LOWEST_ORIGIN_COORDINATE, HIGHEST_ORIGIN_COORDINATE + 1))
-                .withZ(FAKER.number().numberBetween(LOWEST_ORIGIN_COORDINATE, HIGHEST_ORIGIN_COORDINATE + 1))
+        BlockPos target = new BlockPosFaker(faker)
+                .withX(faker.number().numberBetween(LOWEST_ORIGIN_COORDINATE, HIGHEST_ORIGIN_COORDINATE + 1))
+                .withZ(faker.number().numberBetween(LOWEST_ORIGIN_COORDINATE, HIGHEST_ORIGIN_COORDINATE + 1))
                 .generate();
 
         BlockPos clamped = PortalPositionFinder.clampInsideBorder(border, target);
@@ -177,8 +182,8 @@ class PortalPositionFinderTest {
 
     @Test
     void clampInsideBorder_keepsTarget_whenBorderIsNarrowerThanFootprint() {
-        border.setSize(PortalFrame.MIN_WIDTH);
-        BlockPos target = new BlockPosFaker().generate();
+        border.setSize(PortalFrameFaker.MIN_WIDTH);
+        BlockPos target = new BlockPosFaker(faker).generate();
 
         BlockPos clamped = PortalPositionFinder.clampInsideBorder(border, target);
 
@@ -187,8 +192,8 @@ class PortalPositionFinderTest {
 
     @Test
     void resolveForcedFootprint_raisesOriginToMinimumForcedY_whenTargetIsBelowIt() {
-        PortalFootprint target = new PortalFootprintFaker()
-                .withOriginY(FAKER.number().numberBetween(NETHER_LIKE.minY(), MINIMUM_FORCED_Y))
+        PortalFootprint target = new PortalFootprintFaker(faker)
+                .withOriginY(faker.number().numberBetween(NETHER_LIKE.minY(), MINIMUM_FORCED_Y))
                 .generate();
 
         Optional<PortalFootprint> forced = PortalPositionFinder.resolveForcedFootprint(NETHER_LIKE, target);
@@ -198,8 +203,8 @@ class PortalPositionFinderTest {
 
     @Test
     void resolveForcedFootprint_lowersOriginBelowCeilingMargin_whenTargetIsNearLogicalTop() {
-        PortalFootprint target = new PortalFootprintFaker()
-                .withOriginY(FAKER.number().numberBetween(NETHER_LIKE_HIGHEST_FORCED_Y + 1, NETHER_LIKE.height()))
+        PortalFootprint target = new PortalFootprintFaker(faker)
+                .withOriginY(faker.number().numberBetween(NETHER_LIKE_HIGHEST_FORCED_Y + 1, NETHER_LIKE.height()))
                 .generate();
 
         Optional<PortalFootprint> forced = PortalPositionFinder.resolveForcedFootprint(NETHER_LIKE, target);
@@ -210,8 +215,8 @@ class PortalPositionFinderTest {
 
     @Test
     void resolveForcedFootprint_keepsTarget_whenTargetLiesWithinForcedBand() {
-        PortalFootprint target = new PortalFootprintFaker()
-                .withOriginY(FAKER.number().numberBetween(MINIMUM_FORCED_Y, NETHER_LIKE_HIGHEST_FORCED_Y + 1))
+        PortalFootprint target = new PortalFootprintFaker(faker)
+                .withOriginY(faker.number().numberBetween(MINIMUM_FORCED_Y, NETHER_LIKE_HIGHEST_FORCED_Y + 1))
                 .generate();
 
         Optional<PortalFootprint> forced = PortalPositionFinder.resolveForcedFootprint(NETHER_LIKE, target);
@@ -222,20 +227,20 @@ class PortalPositionFinderTest {
     @Test
     void resolveForcedFootprint_raisesOriginAboveWorldBottom_whenWorldBottomIsAboveMinimumForcedY() {
         DimensionType raisedBottom = createDimensionType(96, 256);
-        PortalFootprint target = new PortalFootprintFaker()
-                .withOriginY(FAKER.number().numberBetween(BlockPosFaker.MIN_BUILD_Y, raisedBottom.minY() + 1))
+        PortalFootprint target = new PortalFootprintFaker(faker)
+                .withOriginY(faker.number().numberBetween(BlockPosFaker.MIN_BUILD_Y, raisedBottom.minY() + 1))
                 .generate();
 
         Optional<PortalFootprint> forced = PortalPositionFinder.resolveForcedFootprint(raisedBottom, target);
 
-        assertThat(forced).contains(new PortalFootprint(target.origin().atY(raisedBottom.minY() + 1), target.axis()));
+        assertThat(forced).contains(new PortalFootprint(target.origin().atY(97), target.axis()));
     }
 
     @Test
     void resolveForcedFootprint_refusesSite_whenLogicalHeightLeavesNoRoomAboveMinimumForcedY() {
         DimensionType lowCeiling = createDimensionType(0, 64);
-        PortalFootprint target = new PortalFootprintFaker()
-                .withOriginY(FAKER.number().numberBetween(lowCeiling.minY(), lowCeiling.logicalHeight()))
+        PortalFootprint target = new PortalFootprintFaker(faker)
+                .withOriginY(faker.number().numberBetween(lowCeiling.minY(), lowCeiling.logicalHeight()))
                 .generate();
 
         Optional<PortalFootprint> forced = PortalPositionFinder.resolveForcedFootprint(lowCeiling, target);
@@ -245,7 +250,7 @@ class PortalPositionFinderTest {
 
     @Test
     void searchSpiralAtFixedY_returnsCenter_whenCenterCanHostPortal() {
-        PortalFootprint center = new PortalFootprintFaker().generate();
+        PortalFootprint center = new PortalFootprintFaker(faker).generate();
 
         Optional<PortalFootprint> site = PortalPositionFinder.searchSpiralAtFixedY(level, center);
 
@@ -254,7 +259,8 @@ class PortalPositionFinderTest {
 
     @Test
     void searchSpiralAtFixedY_returnsFirstOpenSpiralColumn_whenStoneBlocksCenter() {
-        PortalFootprint center = new PortalFootprintFaker().withAxis(Axis.X).generate();
+        PortalFootprint center =
+                new PortalFootprintFaker(faker).withAxis(Axis.X).generate();
         level.setBlock(center.origin(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 
         Optional<PortalFootprint> site = PortalPositionFinder.searchSpiralAtFixedY(level, center);
@@ -264,7 +270,7 @@ class PortalPositionFinderTest {
 
     @Test
     void searchSpiralAtFixedY_findsNoSite_whenPlatformWouldSitOnBottomLayerOfWorld() {
-        PortalFootprint center = new PortalFootprintFaker()
+        PortalFootprint center = new PortalFootprintFaker(faker)
                 .withOriginY(level.getMinBuildHeight() + 1)
                 .generate();
 
@@ -275,7 +281,7 @@ class PortalPositionFinderTest {
 
     @Test
     void findOnFlatSurface_forcesCenter_whenNoSpiralColumnCanHostPortal() {
-        PortalFootprint center = new PortalFootprintFaker().generate();
+        PortalFootprint center = new PortalFootprintFaker(faker).generate();
         fillStoneAcrossSpiral(center.origin());
 
         Optional<PortalSite> site = PortalPositionFinder.findOnFlatSurface(level, center);
@@ -284,9 +290,9 @@ class PortalPositionFinderTest {
     }
 
     private PortalFootprint generateFootprintInsideBorderAtZ(int z) {
-        return new PortalFootprintFaker()
+        return new PortalFootprintFaker(faker)
                 .withAxis(Axis.X)
-                .withOriginX(FAKER.number().numberBetween(LOWEST_ORIGIN_COORDINATE, HIGHEST_ORIGIN_COORDINATE + 1))
+                .withOriginX(faker.number().numberBetween(LOWEST_ORIGIN_COORDINATE, HIGHEST_ORIGIN_COORDINATE + 1))
                 .withOriginZ(z)
                 .generate();
     }
@@ -302,7 +308,7 @@ class PortalPositionFinderTest {
 
     private void fillFootprintWithStone() {
         for (int x = -1; x <= 2; x++) {
-            for (int y = -1; y <= PortalFrame.MIN_HEIGHT; y++) {
+            for (int y = -1; y <= PortalFrameFaker.MIN_HEIGHT; y++) {
                 for (int z = -1; z <= 1; z++) {
                     level.setBlock(
                             footprint.origin().offset(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
@@ -312,8 +318,9 @@ class PortalPositionFinderTest {
     }
 
     private void fillStoneAcrossSpiral(BlockPos center) {
-        int radius = PortalPositionFinder.SPIRAL_RADIUS;
-        BlockPos.betweenClosed(center.offset(-radius, 0, -radius), center.offset(radius, 0, radius))
+        BlockPos.betweenClosed(
+                        center.offset(-SPIRAL_RADIUS, 0, -SPIRAL_RADIUS),
+                        center.offset(SPIRAL_RADIUS, 0, SPIRAL_RADIUS))
                 .forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL));
     }
 

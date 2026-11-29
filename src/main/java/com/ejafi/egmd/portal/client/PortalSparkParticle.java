@@ -9,6 +9,9 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.ColorParticleOption;
 
 final class PortalSparkParticle extends PortalParticle {
+    private static final float DARKEST_SHADE = 0.4F;
+    private static final float SHADE_SPREAD = 0.6F;
+
     private PortalSparkParticle(
             ClientLevel level,
             double x,
@@ -19,7 +22,7 @@ final class PortalSparkParticle extends PortalParticle {
             double zSpeed,
             ColorParticleOption color) {
         super(level, x, y, z, xSpeed, ySpeed, zSpeed);
-        float shade = this.random.nextFloat() * 0.6F + 0.4F;
+        float shade = this.random.nextFloat() * SHADE_SPREAD + DARKEST_SHADE;
         this.rCol = color.getRed() * shade;
         this.gCol = color.getGreen() * shade;
         this.bCol = color.getBlue() * shade;

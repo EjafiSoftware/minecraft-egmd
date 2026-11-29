@@ -23,6 +23,10 @@ final class FakeLevel implements CollisionGetter, LevelWriter {
     private final Map<BlockPos, BlockState> blocks = new HashMap<>();
     private final WorldBorder worldBorder = new WorldBorder();
 
+    Map<BlockPos, BlockState> getBlocks() {
+        return Map.copyOf(blocks);
+    }
+
     @Override
     public BlockState getBlockState(BlockPos pos) {
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());

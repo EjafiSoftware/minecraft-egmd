@@ -24,11 +24,13 @@ final class PortalStructureBuilder {
     void build(LevelWriter level, PortalSite site) {
         switch (site) {
             case PortalSite.Open(PortalFootprint footprint) -> place(level, footprint);
-            case PortalSite.Forced(PortalFootprint footprint) -> {
-                clearExit(level, footprint);
-                place(level, footprint);
-            }
+            case PortalSite.Forced(PortalFootprint footprint) -> placeWithClearedExit(level, footprint);
         }
+    }
+
+    private void placeWithClearedExit(LevelWriter level, PortalFootprint footprint) {
+        clearExit(level, footprint);
+        place(level, footprint);
     }
 
     private void place(LevelWriter level, PortalFootprint footprint) {

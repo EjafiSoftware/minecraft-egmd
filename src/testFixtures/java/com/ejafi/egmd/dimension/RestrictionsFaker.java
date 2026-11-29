@@ -1,29 +1,30 @@
 package com.ejafi.egmd.dimension;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import net.datafaker.Faker;
 
 final class RestrictionsFaker {
-    private static final Faker FAKER = new Faker();
+    private final Set<Restriction> restrictions = EnumSet.noneOf(Restriction.class);
 
-    private RestrictionsFaker() {}
-
-    static Set<Restriction> generate() {
-        return Arrays.stream(Restriction.values())
-                .filter(restriction -> FAKER.bool().bool())
-                .collect(Collectors.toUnmodifiableSet());
+    RestrictionsFaker(Faker faker) {
+        Arrays.stream(Restriction.values())
+                .filter(restriction -> faker.bool().bool())
+                .forEach(restrictions::add);
     }
 
-    static Set<Restriction> generateIncluding(Restriction required) {
-        return Stream.concat(generate().stream(), Stream.of(required)).collect(Collectors.toUnmodifiableSet());
+    RestrictionsFaker withRestriction(Restriction required) {
+        restrictions.add(required);
+        return this;
     }
 
-    static Set<Restriction> generateExcluding(Restriction excluded) {
-        return generate().stream()
-                .filter(restriction -> restriction != excluded)
-                .collect(Collectors.toUnmodifiableSet());
+    RestrictionsFaker withoutRestriction(Restriction excluded) {
+        restrictions.remove(excluded);
+        return this;
+    }
+
+    Set<Restriction> generate() {
+        return Set.copyOf(restrictions);
     }
 }

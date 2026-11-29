@@ -18,6 +18,12 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 
 public final class HauntedBiomes {
     private static final float ASH_DENSITY = 0.00625F;
+    private static final int COMMON_MONSTER_WEIGHT = 100;
+    private static final int UNCOMMON_MONSTER_WEIGHT = 40;
+    private static final int SMALLEST_MONSTER_PACK = 2;
+    private static final int LARGEST_MONSTER_PACK = 4;
+    private static final int BAT_WEIGHT = 20;
+    private static final int BAT_PACK_SIZE = 8;
 
     private HauntedBiomes() {}
 
@@ -47,12 +53,18 @@ public final class HauntedBiomes {
 
     private static MobSpawnSettings createSpawns() {
         return new MobSpawnSettings.Builder()
-                .addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(EntityType.SPIDER, 100, 2, 4))
-                .addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(EntityType.SLIME, 100, 2, 4))
-                .addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(EntityType.ZOMBIE, 40, 2, 4))
-                .addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(EntityType.SKELETON, 40, 2, 4))
-                .addSpawn(MobCategory.AMBIENT, new MobSpawnSettings.SpawnerData(EntityType.BAT, 20, 8, 8))
+                .addSpawn(MobCategory.MONSTER, createMonsterPack(EntityType.SPIDER, COMMON_MONSTER_WEIGHT))
+                .addSpawn(MobCategory.MONSTER, createMonsterPack(EntityType.SLIME, COMMON_MONSTER_WEIGHT))
+                .addSpawn(MobCategory.MONSTER, createMonsterPack(EntityType.ZOMBIE, UNCOMMON_MONSTER_WEIGHT))
+                .addSpawn(MobCategory.MONSTER, createMonsterPack(EntityType.SKELETON, UNCOMMON_MONSTER_WEIGHT))
+                .addSpawn(
+                        MobCategory.AMBIENT,
+                        new MobSpawnSettings.SpawnerData(EntityType.BAT, BAT_WEIGHT, BAT_PACK_SIZE, BAT_PACK_SIZE))
                 .build();
+    }
+
+    private static MobSpawnSettings.SpawnerData createMonsterPack(EntityType<?> type, int weight) {
+        return new MobSpawnSettings.SpawnerData(type, weight, SMALLEST_MONSTER_PACK, LARGEST_MONSTER_PACK);
     }
 
     private static BiomeGenerationSettings createGeneration(BootstrapContext<Biome> context) {

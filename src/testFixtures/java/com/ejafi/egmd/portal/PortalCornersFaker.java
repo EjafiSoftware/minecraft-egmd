@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class PortalCornersFaker {
-    private static final Faker FAKER = new Faker();
     private static final List<Block> NON_FRAME_BLOCKS = List.of(
             Blocks.DIRT,
             Blocks.STONE,
@@ -26,9 +25,13 @@ final class PortalCornersFaker {
             Blocks.MOSSY_COBBLESTONE,
             Blocks.DEEPSLATE);
 
+    private final List<Block> shuffled = new ArrayList<>(NON_FRAME_BLOCKS);
+
+    PortalCornersFaker(Faker faker) {
+        Collections.shuffle(shuffled, new Random(faker.random().nextLong()));
+    }
+
     Map<PortalCorner, BlockState> generate() {
-        List<Block> shuffled = new ArrayList<>(NON_FRAME_BLOCKS);
-        Collections.shuffle(shuffled, new Random(FAKER.random().nextLong()));
         PortalCorner[] corners = PortalCorner.values();
         return IntStream.range(0, corners.length)
                 .boxed()

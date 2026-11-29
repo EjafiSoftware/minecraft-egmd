@@ -15,12 +15,17 @@ import com.ejafi.egmd.datagen.worldgen.MiningBiomes;
 import com.ejafi.egmd.datagen.worldgen.MiningOres;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
@@ -30,9 +35,37 @@ public final class DataGatherer {
 
     @SubscribeEvent
     public static void onGatherData(GatherDataEvent event) {
+        DataGenerator generator = event.getGenerator();
+        PackOutput output = generator.getPackOutput();
         ExistingFileHelper fileHelper = event.getExistingFileHelper();
+        boolean client = event.includeClient();
+        boolean server = event.includeServer();
 
-        event.createDatapackRegistryObjects(new RegistrySetBuilder()
+        DatapackBuiltinEntriesProvider datapackEntries = generator.addProvider(
+                server,
+                new DatapackBuiltinEntriesProvider(
+                        output, event.getLookupProvider(), createRegistrySet(), Set.of(Egmd.MOD_ID)));
+        CompletableFuture<HolderLookup.Provider> lookup = datapackEntries.getRegistryProvider();
+
+        generator.addProvider(client, new EgmdBlockStateProvider(output, fileHelper));
+        generator.addProvider(client, new EgmdParticleDescriptionProvider(output, fileHelper));
+        generator.addProvider(client, new EgmdLanguageProvider(output));
+        generator.addProvider(
+                server,
+                new LootTableProvider(
+                        output,
+                        Set.of(),
+                        List.of(new LootTableProvider.SubProviderEntry(
+                                EgmdBlockLootProvider::new, LootContextParamSets.BLOCK)),
+                        lookup));
+        generator.addProvider(server, new EgmdBiomeTagsProvider(output, lookup, fileHelper));
+        EgmdBlockTagsProvider blockTags =
+                generator.addProvider(server, new EgmdBlockTagsProvider(output, lookup, fileHelper));
+        generator.addProvider(server, new EgmdItemTagsProvider(output, lookup, blockTags.contentsGetter(), fileHelper));
+    }
+
+    private static RegistrySetBuilder createRegistrySet() {
+        return new RegistrySetBuilder()
                 .add(Registries.DIMENSION_TYPE, EgmdLevels::bootstrapDimensionTypes)
                 .add(Registries.CONFIGURED_FEATURE, context -> {
                     MiningOres.bootstrapConfiguredFeatures(context);
@@ -46,19 +79,6 @@ public final class DataGatherer {
                     MiningBiomes.bootstrap(context);
                     HauntedBiomes.bootstrap(context);
                 })
-                .add(Registries.LEVEL_STEM, EgmdLevels::bootstrapLevelStems));
-
-        event.createProvider(output -> new EgmdBlockStateProvider(output, fileHelper));
-        event.createProvider(output -> new EgmdParticleDescriptionProvider(output, fileHelper));
-        event.createProvider(EgmdLanguageProvider::new);
-        event.createProvider((output, lookup) -> new LootTableProvider(
-                output,
-                Set.of(),
-                List.of(new LootTableProvider.SubProviderEntry(EgmdBlockLootProvider::new, LootContextParamSets.BLOCK)),
-                lookup));
-        event.createProvider((output, lookup) -> new EgmdBiomeTagsProvider(output, lookup, fileHelper));
-        event.createBlockAndItemTags(
-                (output, lookup) -> new EgmdBlockTagsProvider(output, lookup, fileHelper),
-                (output, lookup, blockTags) -> new EgmdItemTagsProvider(output, lookup, blockTags, fileHelper));
+                .add(Registries.LEVEL_STEM, EgmdLevels::bootstrapLevelStems);
     }
 }

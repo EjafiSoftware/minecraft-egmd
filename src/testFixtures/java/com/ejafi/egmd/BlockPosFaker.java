@@ -8,11 +8,15 @@ public final class BlockPosFaker {
     public static final int MAX_BUILD_Y = 320;
     public static final int HORIZONTAL_LIMIT = 1_000_000;
 
-    private static final Faker FAKER = new Faker();
+    private int x;
+    private int y;
+    private int z;
 
-    private int x = FAKER.number().numberBetween(-HORIZONTAL_LIMIT, HORIZONTAL_LIMIT);
-    private int y = FAKER.number().numberBetween(MIN_BUILD_Y, MAX_BUILD_Y);
-    private int z = FAKER.number().numberBetween(-HORIZONTAL_LIMIT, HORIZONTAL_LIMIT);
+    public BlockPosFaker(Faker faker) {
+        x = faker.number().numberBetween(-HORIZONTAL_LIMIT, HORIZONTAL_LIMIT);
+        y = faker.number().numberBetween(MIN_BUILD_Y, MAX_BUILD_Y);
+        z = faker.number().numberBetween(-HORIZONTAL_LIMIT, HORIZONTAL_LIMIT);
+    }
 
     public BlockPosFaker withX(int x) {
         this.x = x;

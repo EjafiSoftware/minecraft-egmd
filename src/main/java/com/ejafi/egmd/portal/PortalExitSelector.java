@@ -43,10 +43,10 @@ final class PortalExitSelector {
         AABB box = dimensions.makeBoundingBox(position);
         return level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
                 && level.noCollision(entity, box)
-                && level.getBlockStatesIfLoaded(box.deflate(BURN_CHECK_INSET)).noneMatch(PortalExitSelector::burns);
+                && level.getBlockStatesIfLoaded(box.deflate(BURN_CHECK_INSET)).noneMatch(PortalExitSelector::isBurning);
     }
 
-    private static boolean burns(BlockState state) {
+    private static boolean isBurning(BlockState state) {
         return state.is(BlockTags.FIRE) || state.is(Blocks.LAVA);
     }
 }

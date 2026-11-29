@@ -3,22 +3,24 @@ package com.ejafi.egmd.portal;
 import static com.ejafi.egmd.portal.PortalCornersFaker.fillCorners;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ejafi.egmd.SeededFaker;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
-import net.datafaker.Faker;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 class PortalCornerMaterialsTest {
-    private static final Faker FAKER = new Faker();
+    @RegisterExtension
+    final SeededFaker faker = new SeededFaker();
 
-    private final Block fallback = FAKER.options().option(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
-    private final Map<PortalCorner, BlockState> source = new PortalCornersFaker().generate();
-    private final PortalCorner rejectedCorner = FAKER.options().option(PortalCorner.class);
+    private final Block fallback = faker.options().option(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
+    private final Map<PortalCorner, BlockState> source = new PortalCornersFaker(faker).generate();
+    private final PortalCorner rejectedCorner = faker.options().option(PortalCorner.class);
 
     @Test
     void copyAll_keepsEachSourceStateAtItsCorner_whenEveryStateIsAccepted() {
@@ -90,38 +92,38 @@ class PortalCornerMaterialsTest {
     }
 
     @Test
-    void acceptsAll_acceptsCorners_whenEveryStateIsAccepted() {
+    void canAcceptAll_acceptsCorners_whenEveryStateIsAccepted() {
         var materials = new PortalCornerMaterials(state -> true, fallback);
 
-        boolean accepted = materials.acceptsAll(source);
+        boolean accepted = materials.canAcceptAll(source);
 
         assertThat(accepted).isTrue();
     }
 
     @Test
-    void acceptsAll_rejectsCorners_whenOneStateIsRejected() {
+    void canAcceptAll_rejectsCorners_whenOneStateIsRejected() {
         BlockState rejected = Objects.requireNonNull(source.get(rejectedCorner));
         var materials = new PortalCornerMaterials(state -> !state.equals(rejected), fallback);
 
-        boolean accepted = materials.acceptsAll(source);
+        boolean accepted = materials.canAcceptAll(source);
 
         assertThat(accepted).isFalse();
     }
 
     @Test
-    void acceptsAll_acceptsCorners_whenInfestedHostIsAccepted() {
+    void canAcceptAll_acceptsCorners_whenInfestedHostIsAccepted() {
         var materials = new PortalCornerMaterials(state -> state.is(Blocks.STONE), fallback);
 
-        boolean accepted = materials.acceptsAll(fillCorners(Blocks.INFESTED_STONE.defaultBlockState()));
+        boolean accepted = materials.canAcceptAll(fillCorners(Blocks.INFESTED_STONE.defaultBlockState()));
 
         assertThat(accepted).isTrue();
     }
 
     @Test
-    void acceptsAll_rejectsCorners_whenFrameHasNoCorners() {
+    void canAcceptAll_rejectsCorners_whenFrameHasNoCorners() {
         var materials = new PortalCornerMaterials(state -> true, fallback);
 
-        boolean accepted = materials.acceptsAll(Map.of());
+        boolean accepted = materials.canAcceptAll(Map.of());
 
         assertThat(accepted).isFalse();
     }
