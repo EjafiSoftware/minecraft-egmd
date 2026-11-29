@@ -3,25 +3,26 @@ package com.ejafi.egmd.dimension;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ejafi.egmd.BlockPosFaker;
-import net.datafaker.Faker;
+import com.ejafi.egmd.SeededFaker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 class PlayerRelocatorTest {
-    private static final Faker FAKER = new Faker();
+    @RegisterExtension
+    final SeededFaker faker = new SeededFaker();
 
     private final ResourceKey<Level> flat = EgmdDimensionFaker.pickRegistered(
-                    dimension -> dimension.terrain() instanceof Terrain.Flat)
+                    faker, dimension -> dimension.terrain() instanceof Terrain.Flat)
             .levelKey();
 
     @Test
     void chooseRescue_leavesPlayerInPlace_whenDimensionIsVanilla() {
-        ResourceKey<Level> vanilla = FAKER.options().option(Level.OVERWORLD, Level.NETHER, Level.END);
+        ResourceKey<Level> vanilla = faker.options().option(Level.OVERWORLD, Level.NETHER, Level.END);
 
-        PlayerRelocator.LoginRescue rescue =
-                PlayerRelocator.chooseRescue(vanilla, PlayerRelocatorTest::generateFooting);
+        PlayerRelocator.LoginRescue rescue = PlayerRelocator.chooseRescue(vanilla, this::generateFooting);
 
         assertThat(rescue).isEqualTo(new PlayerRelocator.LoginRescue.Stay());
     }
@@ -29,9 +30,9 @@ class PlayerRelocatorTest {
     @Test
     void chooseRescue_leavesPlayerInPlace_whenBuriedInGeneratedTerrain() {
         ResourceKey<Level> generated = EgmdDimensionFaker.pickRegistered(
-                        dimension -> dimension.terrain() instanceof Terrain.Generated)
+                        faker, dimension -> dimension.terrain() instanceof Terrain.Generated)
                 .levelKey();
-        BlockPos clearSpace = new BlockPosFaker().generate();
+        BlockPos clearSpace = new BlockPosFaker(faker).generate();
 
         PlayerRelocator.LoginRescue rescue =
                 PlayerRelocator.chooseRescue(generated, () -> new PlayerRelocator.Footing.Buried(clearSpace));
@@ -48,7 +49,7 @@ class PlayerRelocatorTest {
 
     @Test
     void chooseRescue_liftsPlayerToClearSpace_whenPlayerIsBuriedBelowClearSpace() {
-        BlockPos clearSpace = new BlockPosFaker().generate();
+        BlockPos clearSpace = new BlockPosFaker(faker).generate();
 
         PlayerRelocator.LoginRescue rescue =
                 PlayerRelocator.chooseRescue(flat, () -> new PlayerRelocator.Footing.Buried(clearSpace));
@@ -63,11 +64,11 @@ class PlayerRelocatorTest {
         assertThat(rescue).isEqualTo(new PlayerRelocator.LoginRescue.SendToOverworld());
     }
 
-    private static PlayerRelocator.Footing generateFooting() {
-        return FAKER.options()
+    private PlayerRelocator.Footing generateFooting() {
+        return faker.options()
                 .option(
                         new PlayerRelocator.Footing.Standing(),
-                        new PlayerRelocator.Footing.Buried(new BlockPosFaker().generate()),
+                        new PlayerRelocator.Footing.Buried(new BlockPosFaker(faker).generate()),
                         new PlayerRelocator.Footing.Entombed());
     }
 }

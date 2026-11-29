@@ -30,10 +30,19 @@ import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 public final class EgmdLevels {
     private static final long NOON = 6000L;
     private static final long MIDNIGHT = 18000L;
+    private static final int OVERWORLD_HEIGHT = 384;
+    private static final int MINING_CAVERN_HEIGHT = 256;
+    private static final double OVERWORLD_COORDINATE_SCALE = 1.0;
+    private static final double NETHER_COORDINATE_SCALE = 8.0;
+    private static final float NO_AMBIENT_LIGHT = 0.0F;
+    private static final float FULL_AMBIENT_LIGHT = 1.0F;
+    private static final int DARKNESS = 0;
+    private static final int BRIGHTEST_OVERWORLD_SPAWN_LIGHT = 7;
+    private static final int FULL_LIGHT = 15;
     private static final DimensionType.MonsterSettings MINING_MONSTERS =
-            new DimensionType.MonsterSettings(false, false, ConstantInt.of(0), 0);
-    private static final DimensionType.MonsterSettings OVERWORLD_MONSTERS =
-            new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0);
+            new DimensionType.MonsterSettings(false, false, ConstantInt.of(DARKNESS), DARKNESS);
+    private static final DimensionType.MonsterSettings OVERWORLD_MONSTERS = new DimensionType.MonsterSettings(
+            false, false, UniformInt.of(DARKNESS, BRIGHTEST_OVERWORLD_SPAWN_LIGHT), DARKNESS);
     private static final Function<EgmdDimension, DimensionType> OVERWORLD_MINING_TYPE =
             createOverworldLikeTypeFactory(NOON, MINING_MONSTERS);
     private static final Function<EgmdDimension, DimensionType> HAUNTED_TYPE =
@@ -66,17 +75,19 @@ public final class EgmdLevels {
     private static ChunkGenerator createGenerator(BootstrapContext<LevelStem> context, LevelDefinition level) {
         Holder<Biome> biome = context.lookup(Registries.BIOME).getOrThrow(level.biome());
         return switch (level.dimension().terrain()) {
-            case Terrain.Flat flat -> {
-                FlatLevelGeneratorSettings settings = new FlatLevelGeneratorSettings(Optional.empty(), biome, List.of())
-                        .withBiomeAndLayers(flat.layers(), Optional.empty(), biome);
-                settings.setDecoration();
-                yield new FlatLevelSource(settings);
-            }
+            case Terrain.Flat flat -> createFlatSource(biome, flat);
             case Terrain.Generated generated ->
                 new NoiseBasedChunkGenerator(
                         new FixedBiomeSource(biome),
                         context.lookup(Registries.NOISE_SETTINGS).getOrThrow(generated.noiseSettings()));
         };
+    }
+
+    private static FlatLevelSource createFlatSource(Holder<Biome> biome, Terrain.Flat flat) {
+        FlatLevelGeneratorSettings settings = new FlatLevelGeneratorSettings(Optional.empty(), biome, List.of())
+                .withBiomeAndLayers(flat.layers(), Optional.empty(), biome);
+        settings.setDecoration();
+        return new FlatLevelSource(settings);
     }
 
     private static Function<EgmdDimension, DimensionType> createOverworldLikeTypeFactory(
@@ -87,15 +98,15 @@ public final class EgmdLevels {
                 false,
                 false,
                 true,
-                1.0,
-                allowsBeds(dimension),
+                OVERWORLD_COORDINATE_SCALE,
+                canUseBeds(dimension),
                 false,
                 dimension.terrain().minY(),
-                384,
-                384,
+                OVERWORLD_HEIGHT,
+                OVERWORLD_HEIGHT,
                 BlockTags.INFINIBURN_OVERWORLD,
                 BuiltinDimensionTypes.OVERWORLD_EFFECTS,
-                0.0F,
+                NO_AMBIENT_LIGHT,
                 monsters);
     }
 
@@ -106,16 +117,16 @@ public final class EgmdLevels {
                 false,
                 true,
                 false,
-                8.0,
-                allowsBeds(dimension),
+                NETHER_COORDINATE_SCALE,
+                canUseBeds(dimension),
                 true,
                 dimension.terrain().minY(),
-                256,
-                256,
+                MINING_CAVERN_HEIGHT,
+                MINING_CAVERN_HEIGHT,
                 BlockTags.INFINIBURN_NETHER,
                 BuiltinDimensionTypes.NETHER_EFFECTS,
-                1.0F,
-                new DimensionType.MonsterSettings(true, false, ConstantInt.of(15), 15));
+                FULL_AMBIENT_LIGHT,
+                new DimensionType.MonsterSettings(true, false, ConstantInt.of(FULL_LIGHT), FULL_LIGHT));
     }
 
     private static DimensionType createEndMiningType(EgmdDimension dimension) {
@@ -125,19 +136,19 @@ public final class EgmdLevels {
                 false,
                 false,
                 false,
-                1.0,
-                allowsBeds(dimension),
+                OVERWORLD_COORDINATE_SCALE,
+                canUseBeds(dimension),
                 false,
                 dimension.terrain().minY(),
-                256,
-                256,
+                MINING_CAVERN_HEIGHT,
+                MINING_CAVERN_HEIGHT,
                 BlockTags.INFINIBURN_END,
                 BuiltinDimensionTypes.END_EFFECTS,
-                1.0F,
-                new DimensionType.MonsterSettings(false, false, ConstantInt.of(15), 15));
+                FULL_AMBIENT_LIGHT,
+                new DimensionType.MonsterSettings(false, false, ConstantInt.of(FULL_LIGHT), FULL_LIGHT));
     }
 
-    private static boolean allowsBeds(EgmdDimension dimension) {
+    private static boolean canUseBeds(EgmdDimension dimension) {
         return !dimension.restrictions().contains(Restriction.NO_BEDS);
     }
 

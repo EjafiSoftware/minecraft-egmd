@@ -1,6 +1,6 @@
 package com.ejafi.egmd.datagen.loot;
 
-import com.ejafi.egmd.Egmd;
+import com.ejafi.egmd.datagen.EgmdRegistryEntries;
 import com.ejafi.egmd.pearl.PearlBlocks;
 import java.util.Set;
 import net.minecraft.core.Holder;
@@ -41,9 +41,6 @@ public final class EgmdBlockLootProvider extends BlockLootSubProvider {
 
     @Override
     protected Iterable<Block> getKnownBlocks() {
-        return BuiltInRegistries.BLOCK.stream()
-                .filter(block ->
-                        Egmd.MOD_ID.equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace()))
-                .toList();
+        return EgmdRegistryEntries.stream(BuiltInRegistries.BLOCK).toList();
     }
 }

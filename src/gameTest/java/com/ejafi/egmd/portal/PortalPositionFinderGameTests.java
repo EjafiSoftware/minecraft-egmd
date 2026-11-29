@@ -18,7 +18,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Egmd.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class PortalPositionFinderGameTests {
-    private static final int CANOPY_HEIGHT = PortalFrame.MIN_HEIGHT + 1;
+    private static final int CANOPY_HEIGHT = 4;
 
     private PortalPositionFinderGameTests() {}
 

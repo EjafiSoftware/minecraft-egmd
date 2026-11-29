@@ -9,7 +9,6 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 
 final class FlatTerrainFaker {
-    private static final Faker FAKER = new Faker();
     private static final int MAX_LAYER_COUNT = 4;
     private static final int MAX_LAYER_HEIGHT = 64;
     private static final List<Block> LAYER_BLOCKS = List.of(
@@ -21,14 +20,18 @@ final class FlatTerrainFaker {
             Blocks.NETHERRACK,
             Blocks.END_STONE);
 
-    private int minY = FAKER.number().numberBetween(DimensionType.MIN_Y, 0);
-    private List<FlatLayerInfo> layers = Stream.generate(
-                    () -> generateLayer(FAKER.number().numberBetween(1, MAX_LAYER_HEIGHT + 1)))
-            .limit(FAKER.number().numberBetween(1, MAX_LAYER_COUNT + 1))
-            .toList();
+    private int minY;
+    private List<FlatLayerInfo> layers;
 
-    static FlatLayerInfo generateLayer(int height) {
-        return new FlatLayerInfo(height, FAKER.options().nextElement(LAYER_BLOCKS));
+    FlatTerrainFaker(Faker faker) {
+        minY = faker.number().numberBetween(DimensionType.MIN_Y, 0);
+        layers = Stream.generate(() -> generateLayer(faker, faker.number().numberBetween(1, MAX_LAYER_HEIGHT + 1)))
+                .limit(faker.number().numberBetween(1, MAX_LAYER_COUNT + 1))
+                .toList();
+    }
+
+    static FlatLayerInfo generateLayer(Faker faker, int height) {
+        return new FlatLayerInfo(height, faker.options().nextElement(LAYER_BLOCKS));
     }
 
     FlatTerrainFaker withMinY(int minY) {

@@ -2,6 +2,7 @@ package com.ejafi.egmd.portal;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
@@ -39,13 +40,18 @@ final class PortalFrameReader {
     Optional<PortalFrame> find(BlockPos pos, Axis axis) {
         Direction along = PortalFrame.resolveAlongDirection(axis);
         BlockPos floor = findFloor(pos);
-        int spanBehind = measureSpanToFrame(floor, along.getOpposite());
-        if (spanBehind == 0) {
+        OptionalInt spanBehind = measureSpanToFrame(floor, along.getOpposite());
+        if (spanBehind.isEmpty()) {
             return Optional.empty();
         }
 
-        BlockPos minCorner = floor.relative(along.getOpposite(), spanBehind - 1);
-        int width = measureSpanToFrame(minCorner, along);
+        BlockPos minCorner = floor.relative(along.getOpposite(), spanBehind.getAsInt() - 1);
+        OptionalInt span = measureSpanToFrame(minCorner, along);
+        if (span.isEmpty()) {
+            return Optional.empty();
+        }
+
+        int width = span.getAsInt();
         if (width < PortalFrame.MIN_WIDTH || width > PortalFrame.MAX_WIDTH) {
             return Optional.empty();
         }
@@ -82,21 +88,21 @@ final class PortalFrameReader {
         return pos;
     }
 
-    private int measureSpanToFrame(BlockPos start, Direction direction) {
+    private OptionalInt measureSpanToFrame(BlockPos start, Direction direction) {
         var cell = new BlockPos.MutableBlockPos();
         for (int distance = 0; distance <= PortalFrame.MAX_WIDTH; ++distance) {
             cell.set(start).move(direction, distance);
             BlockState state = level.getBlockState(cell);
             if (!isOpenOrPortal(state)) {
-                return isFrame(state, frameBlock) ? distance : 0;
+                return isFrame(state, frameBlock) && distance > 0 ? OptionalInt.of(distance) : OptionalInt.empty();
             }
 
             if (!isFrame(level.getBlockState(cell.move(Direction.DOWN)), frameBlock)) {
-                return 0;
+                return OptionalInt.empty();
             }
         }
 
-        return 0;
+        return OptionalInt.empty();
     }
 
     private int measureOpenHeight(PortalFrame bottomRow) {

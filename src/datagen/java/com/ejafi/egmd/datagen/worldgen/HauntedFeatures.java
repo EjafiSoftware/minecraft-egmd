@@ -48,6 +48,9 @@ public final class HauntedFeatures {
 
     private static final int SPARSE_PATCH_TRIES = 12;
     private static final int DENSE_PATCH_TRIES = 48;
+    private static final int SOUL_SAND_DISK_MIN_RADIUS = 2;
+    private static final int SOUL_SAND_DISK_MAX_RADIUS = 4;
+    private static final int SOUL_SAND_DISK_HALF_HEIGHT = 2;
 
     private HauntedFeatures() {}
 
@@ -62,8 +65,8 @@ public final class HauntedFeatures {
                         new DiskConfiguration(
                                 RuleBasedBlockStateProvider.simple(Blocks.SOUL_SAND),
                                 BlockPredicate.matchesBlocks(List.of(Blocks.GRASS_BLOCK, Blocks.DIRT)),
-                                UniformInt.of(2, 4),
-                                2)));
+                                UniformInt.of(SOUL_SAND_DISK_MIN_RADIUS, SOUL_SAND_DISK_MAX_RADIUS),
+                                SOUL_SAND_DISK_HALF_HEIGHT)));
     }
 
     public static void bootstrapPlacedFeatures(BootstrapContext<PlacedFeature> context) {

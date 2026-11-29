@@ -6,6 +6,7 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CollisionGetter;
@@ -53,20 +54,20 @@ final class PortalPositionFinder {
     }
 
     static boolean canHost(CollisionGetter level, PortalFootprint footprint) {
-        return fitsInWorld(level, footprint)
+        return isInsideWorld(level, footprint)
                 && Stream.concat(footprint.listPlaneCells().stream(), footprint.listExitCells().stream())
                         .allMatch(pos -> isOpen(level.getBlockState(pos)))
                 && footprint.listPlatformCells().stream().allMatch(pos -> isOverwritable(level, pos));
     }
 
     static boolean canForce(CollisionGetter level, PortalFootprint footprint) {
-        return fitsInWorld(level, footprint)
+        return isInsideWorld(level, footprint)
                 && Stream.of(footprint.listPlaneCells(), footprint.listExitCells(), footprint.listPlatformCells())
                         .flatMap(List::stream)
                         .allMatch(pos -> isOverwritable(level, pos));
     }
 
-    private static boolean fitsInWorld(CollisionGetter level, PortalFootprint footprint) {
+    private static boolean isInsideWorld(CollisionGetter level, PortalFootprint footprint) {
         return footprint.origin().getY() - 1 > level.getMinBuildHeight()
                 && footprint.origin().getY() + PortalFrame.MIN_HEIGHT < level.getMaxBuildHeight()
                 && footprint.listPlatformCells().stream().allMatch(level.getWorldBorder()::isWithinBounds);
@@ -132,8 +133,10 @@ final class PortalPositionFinder {
 
     private static void loadChunks(LevelReader level, BlockPos center) {
         int reach = SPIRAL_RADIUS + PortalFrame.MIN_WIDTH;
-        for (int x = (center.getX() - reach) >> 4; x <= (center.getX() + reach) >> 4; x++) {
-            for (int z = (center.getZ() - reach) >> 4; z <= (center.getZ() + reach) >> 4; z++) {
+        int maxChunkX = SectionPos.blockToSectionCoord(center.getX() + reach);
+        int maxChunkZ = SectionPos.blockToSectionCoord(center.getZ() + reach);
+        for (int x = SectionPos.blockToSectionCoord(center.getX() - reach); x <= maxChunkX; x++) {
+            for (int z = SectionPos.blockToSectionCoord(center.getZ() - reach); z <= maxChunkZ; z++) {
                 level.getChunk(x, z);
             }
         }

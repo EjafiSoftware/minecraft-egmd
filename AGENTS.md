@@ -46,16 +46,17 @@ com.ejafi.egmd/
 │   ├── PortalRegisters.java               # Block, POI type, and portal_spark particle registers; getPortalBlock(variant)
 │   ├── PortalConfig.java                  # ModConfigSpec with portalSearchRadius (16 to 512, default 128); its description feeds the config comment and the screen tooltip
 │   ├── PortalMessages.java                # Translation key for the no-safe-location message
-│   ├── PortalVariant.java                 # Record of one portal: registry ID, EgmdDimension, frame block, default corner block, map color, tint color; derives the corner tag and corner hint key from the ID
+│   ├── PortalVariant.java                 # Record of one portal: registry ID, EgmdDimension, frame block, default corner block, map color, tint color, corner tag; builds the corner tag and derives the corner hint key from the ID
 │   ├── PortalVariants.java                # The OVERWORLD_MINING, NETHER_MINING, END_MINING, and HAUNTED variants
-│   ├── DimensionPortalBlock.java          # The portal block: chooseRoute() and travel, fill() for a frame interior, pane shape, ambient sound and tinted sparks, collapse, fluid refusal
+│   ├── DimensionPortalBlock.java          # The portal block: turns a PortalTravel Passage into a DimensionTransition, fill() for a frame interior, pane shape, ambient sound and tinted sparks, collapse, fluid refusal
+│   ├── PortalTravel.java                  # findPassage() for a traveler, built on the chooseRoute(), resolveDestination(), and computeArrivalTarget() decisions
 │   ├── PortalFrame.java                   # Record of a frame: its interior rectangle, measured east along X or south along Z from the lowest corner, and its axis
 │   ├── PortalFrameReader.java             # Finds a frame around a position through BlockGetter, validates its interior size, and reads its corners and portal blocks
 │   ├── PortalCorner.java                  # The four frame corners (LOW_BOTTOM, HIGH_BOTTOM, LOW_TOP, HIGH_TOP) and locateAll() for a PortalFrame
 │   ├── PortalCornerMaterials.java         # Judges corners against a Predicate<BlockState> and copies them, with a fallback block; create(variant) binds the corner tag
 │   ├── PortalIgnitionHandler.java         # chooseIgnition() decision, and the RightClickBlock subscriber that lights an empty frame with valid corners; owns the egmd:portal_igniters tag key
 │   ├── ArrivalTarget.java                 # Where an exit portal goes: OnFlatSurface for flat terrain, or OnTerrain elsewhere
-│   ├── ExitPortalFinder.java              # Finds an existing exit portal through the POI search, or builds one at a site PortalPositionFinder picks
+│   ├── ExitPortalFinder.java              # locate() returns an existing exit portal through the POI search, or has create() build one at a site PortalPositionFinder picks; the ExitPortal result is Ready or NoSafeSite
 │   ├── PortalPositionFinder.java          # Chooses a PortalSite for an ArrivalTarget: spiral search for an open site, else a forced site; judges canHost and canForce
 │   ├── PortalSite.java                    # An Open site, or a Forced site whose exit cells must be cleared
 │   ├── PortalFootprint.java               # The plane, frame, corner, exit, and platform cells of a generated portal, and its PortalFrame
@@ -72,9 +73,9 @@ com.ejafi.egmd/
 │   ├── Terrain.java                       # Flat (min Y, flat layers, computeSurfaceY()) or Generated (min Y, noise settings key)
 │   ├── Restriction.java                   # NO_HOSTILE_MOBS and NO_BEDS
 │   ├── DimensionMessages.java             # Translation keys for the login relocation and refused bed messages
-│   ├── HostileMobGuard.java               # admits() decision, and the EntityJoinLevelEvent subscriber that cancels hostile mobs other than the Wither where NO_HOSTILE_MOBS applies
-│   ├── BedGuard.java                      # allowsUse() and bypassesBlockUse() decisions, and the RightClickBlock subscriber that keeps beds from being used where NO_BEDS applies
-│   ├── SlimeSpawnChecker.java             # SpawnPlacementCheck subscriber that allows surface slimes at full moon odds in egmd:allows_full_moon_slime_spawns biomes; owns that tag key
+│   ├── HostileMobGuard.java               # canEnter() decision, and the EntityJoinLevelEvent subscriber that cancels hostile mobs other than the Wither where NO_HOSTILE_MOBS applies
+│   ├── BedGuard.java                      # isRefused() decision over a BedClick, built on canUse() and isBypassingBlockUse(), and the RightClickBlock subscriber that keeps beds from being used where NO_BEDS applies
+│   ├── SlimeSpawnChecker.java             # canGrantFullMoonSpawn() decision, and the SpawnPlacementCheck subscriber that allows surface slimes at full moon odds in egmd:allows_full_moon_slime_spawns biomes; owns that tag key
 │   ├── PlayerRelocator.java               # PlayerLoggedInEvent subscriber that chooses a LoginRescue and moves a player who logs in inside blocks in flat terrain
 │   └── ClearSpaceFinder.java              # The first position at or above a start where an entity fits without collision
 └── pearl/
@@ -86,12 +87,13 @@ com.ejafi.egmd/
 ```
 com.ejafi.egmd.datagen/
 ├── DataGatherer.java                      # GatherDataEvent subscriber that registers every provider and the datapack registry set
+├── EgmdRegistryEntries.java               # stream(registry) returns the entries of a built-in registry that the egmd namespace owns
 ├── model/
 │   └── EgmdBlockStateProvider.java        # Portal and pearl_block block states, block models, and the pearl_block item model
 ├── particle/
 │   └── EgmdParticleDescriptionProvider.java # portal_spark sprites (vanilla generic_0 to generic_7)
 ├── lang/
-│   └── EgmdLanguageProvider.java          # en_us translations
+│   └── EgmdLanguageProvider.java          # en_us translations; fails the run when a registered egmd block, item, or entity type has no name
 ├── tag/
 │   ├── EgmdBlockTagsProvider.java         # minecraft:mineable/pickaxe and the egmd:*_corners tags
 │   ├── EgmdItemTagsProvider.java          # egmd:portal_igniters
@@ -108,21 +110,26 @@ com.ejafi.egmd.datagen/
     └── EgmdLevels.java                    # One dimension type and level stem per EgmdDimension; the generator comes from its Terrain, and the Overworld-like types share one factory
 ```
 
-Datagen packages are named for the data kind each provider produces, and `DataGatherer` at the root is the only class that reaches across them.
+Datagen packages are named for the data kind each provider produces. `DataGatherer` at the root is the only class that reaches across them, and `EgmdRegistryEntries` beside it is the one place that decides which registered objects are the mod's own, which the loot and language providers both use.
 
 ### Test source sets
 
 ```
 src/testFixtures/java/com/ejafi/egmd/
+├── SeededFaker.java                       # JUnit extension and the Faker every unit test draws from; reads faker.seed or draws a seed, and attaches the seed to a failing test
 ├── BlockPosFaker.java                     # Random BlockPos within the build height and a horizontal limit
 ├── dimension/
+│   ├── BedClickFaker.java                 # BedClick that BedGuard refuses by default: a main-hand click on a bed where NO_BEDS applies, standing with empty hands; generateBedState()
 │   ├── EgmdDimensionFaker.java            # EgmdDimension from a generated level key, flat terrain, and restrictions; pickRegistered() with an optional filter
-│   ├── FlatTerrainFaker.java              # Terrain.Flat from a generated min Y and layers
-│   └── RestrictionsFaker.java             # Random Restriction sets, optionally including or excluding one restriction
+│   ├── FlatTerrainFaker.java              # Terrain.Flat from a generated min Y and layers; generateLayer()
+│   ├── RestrictionsFaker.java             # Random Restriction set, with one restriction forced in or out
+│   └── SpawnCandidateFaker.java           # SpawnCandidate that SlimeSpawnChecker grants by default: a natural spawn vanilla refused, in a full moon biome, inside the surface band
 └── portal/
-    ├── FakeLevel.java                     # Map-backed CollisionGetter and LevelWriter for unit tests
+    ├── FakeLevel.java                     # Map-backed CollisionGetter and LevelWriter for unit tests; getBlocks() returns every block written
+    ├── IgnitionAttemptFaker.java          # IgnitionAttempt that clicks a generated floor cell of a frame with Flint and Steel in the Overworld, with every check passing by default; aimUpAt()
     ├── PortalCornersFaker.java            # Four distinct non-frame corner states; fillCorners() for one state at every corner
-    ├── PortalFootprintFaker.java          # Random PortalFootprint at a Y where a portal fits
+    ├── PortalFootprintFaker.java          # Random PortalFootprint at a Y where a portal fits; generateAxis()
+    ├── PortalFrameFaker.java              # Random PortalFrame of a valid interior size; holds the size limits the tests use as boundaries
     └── PortalFrameBuilder.java            # Writes a frame of any block around a portal interior, with corners that default to the frame block
 
 src/test/java/com/ejafi/egmd/
@@ -139,10 +146,12 @@ src/test/java/com/ejafi/egmd/
     ├── PortalFrameReaderTest.java
     ├── PortalIgnitionHandlerTest.java
     ├── PortalPositionFinderTest.java
-    └── PortalStructureBuilderTest.java
+    ├── PortalStructureBuilderTest.java
+    └── PortalTravelTest.java
 
 src/gameTest/java/com/ejafi/egmd/
 ├── GameTestTemplates.java                 # Template name constant EMPTY_7X7X7 and its center position, EMPTY_7X7X7_CENTER
+├── GameTestFakers.java                    # create(helper) returns the Faker a GameTest draws from and logs its seed with the test name
 ├── dimension/
 │   ├── BedGuardGameTests.java
 │   ├── ClearSpaceFinderGameTests.java
@@ -151,7 +160,7 @@ src/gameTest/java/com/ejafi/egmd/
 ├── pearl/
 │   └── PearlBlockGameTests.java
 └── portal/
-    ├── PortalGameTestSupport.java         # Shared portal origin, portal states, frame at origin, and interior assertion
+    ├── PortalGameTestSupport.java         # Shared portal origin, pickVariant(), portal states, frame and open portal at origin, and the interior assertion over literal cells
     ├── DimensionPortalBlockGameTests.java
     ├── ExitPortalFinderGameTests.java
     ├── PortalCornerMaterialsGameTests.java
@@ -180,7 +189,7 @@ A new dimension needs these additions and no change to any rule, the portal bloc
 4. A `LevelDefinition` in `EgmdLevels`, with a dimension type factory.
 5. Its corner tag contents in `EgmdBlockTagsProvider`, and its portal name, corner hint, and biome name in `EgmdLanguageProvider`.
 
-A new kind of terrain is the one change that reaches existing code. It adds a `Terrain` case, and the compiler then flags the switches in `DimensionPortalBlock.computeArrivalTarget` and `EgmdLevels.createGenerator`.
+A new kind of terrain is the one change that reaches existing code. It adds a `Terrain` case, and the compiler then flags the switches in `PortalTravel.computeArrivalTarget` and `EgmdLevels.createGenerator`.
 
 ### Portal variants
 
@@ -199,39 +208,41 @@ Each variant also names its corner tag, `egmd:<id>_corners`, its corner hint key
 
 `PortalIgnitionHandler` handles `PlayerInteractEvent.RightClickBlock` when the held item is in `egmd:portal_igniters` or has the `FIRESTARTER_LIGHT` item ability. The click must hit a frame block whose clicked face opens onto air or fire, or hit fire standing on a frame block. Infested frame blocks count as frame.
 
-The handler asks the `chooseIgnition` decision for an `Ignition`. The decision refuses spectators, a denied item use, a position the player may not build at (`mayUseItemAt`), and a frame whose portal would lead nowhere from the current dimension. It then collects the empty frames on the X axis and the Z axis, and picks the first whose four corners are all in the variant's corner tag.
+The handler builds an `IgnitionAttempt` from the event and asks the `chooseIgnition` decision for an `Ignition`. The attempt holds the igniter, the hit, the current dimension, whether the player is a spectator, the event's item use, and a build permission predicate that wraps `mayUseItemAt`, so the decision reads the world only through `BlockGetter`. The decision refuses spectators, a denied item use, a position the player may not build at, and a frame whose portal would lead nowhere from the current dimension. It then collects the empty frames on the X axis and the Z axis, and picks the first whose four corners are all in the variant's corner tag.
 
 | Situation | `Ignition` | Effect |
 |---|---|---|
-| Not an igniter, no frame at the click, a refused click, or no empty frame | `Ignored` | Nothing |
-| Empty frames, none with valid corners | `MissingCorners` | The corner hint described below |
+| Not an igniter, no frame at the click, a refused click, no empty frame, or missing corners outside the Overworld | `Ignored` | Nothing |
+| Empty frames in the Overworld, none with valid corners | `MissingCorners` | The corner hint described below |
 | An empty frame with valid corners | `Lights` | The frame fills with portal blocks |
 
-The corners are the cells diagonal to the interior rectangle, which `PortalFrameReader.readCorners` reads and `PortalCornerMaterials.acceptsAll` judges. An infested corner counts as its host block. The corners matter only for lighting, since `PortalFrameReader.find`, `PortalFrameReader.isComplete`, and `DimensionPortalBlock.updateShape` never read them, so a lit portal stays lit without them.
+The corners are the cells diagonal to the interior rectangle, which `PortalFrameReader.readCorners` reads and `PortalCornerMaterials.canAcceptAll` judges. An infested corner counts as its host block. The corners matter only for lighting, since `PortalFrameReader.find`, `PortalFrameReader.isComplete`, and `DimensionPortalBlock.updateShape` never read them, so a lit portal stays lit without them.
 
-When an empty frame exists but none has valid corners, the handler leaves the click alone, so vanilla Flint and Steel places fire as usual. On the server, and only in the Overworld, the player also gets the variant's corner hint on the action bar. In Nether Mining and End Mining every tunnel through Netherrack or End Stone is a frame without corners, so the hint would fire constantly there.
+When an empty frame exists but none has valid corners, the handler leaves the click alone, so vanilla Flint and Steel places fire as usual. For `MissingCorners`, the server also shows the player the variant's corner hint on the action bar. The decision returns `MissingCorners` only in the Overworld. In Nether Mining and End Mining every tunnel through Netherrack or End Stone is a frame without corners, so the hint would fire constantly there.
 
 When it lights a frame, the handler cancels the click on both sides so the client sees it consumed. Tags sync to the client, so both sides reach the same decision. Only the server fills the frame, consumes a Fire Charge or damages any other igniter, plays the igniter's sound, and emits a `BLOCK_PLACE` game event. The handler finds a frame's variant in a static map built from `PortalVariants.ALL`, since frame blocks are vanilla blocks, and reads the variant's portal block through `PortalRegisters` when the click happens.
 
 ### Travel
 
-`DimensionPortalBlock.entityInside` hands the entity to the vanilla `Portal` mechanism, so the stand-in delay follows the Nether portal game rules. `getPortalDestination` then asks the static `chooseRoute` decision for a `PortalRoute`, checking these rules in order.
+`DimensionPortalBlock.entityInside` hands the entity to the vanilla `Portal` mechanism, so the stand-in delay follows the Nether portal game rules. `getPortalDestination` then asks `PortalTravel.findPassage` for a `Passage` and turns `Open` into a `DimensionTransition`, `Closed` into no travel, and `NoSafeSite` into no travel with the no-safe-location message.
+
+`findPassage` asks the static `chooseRoute` decision for a `PortalRoute`, passing the current dimension, the portal's dimension, and an admission predicate over the destination's restrictions that wraps `HostileMobGuard.canEnter` for the entity. The decision checks these rules in order.
 
 | Rule | `PortalRoute` | Effect |
 |---|---|---|
 | `resolveDestination` maps the Overworld to the portal's dimension and that dimension back to the Overworld. A portal in any other dimension leads nowhere. | `Unlinked` | Nothing |
-| `HostileMobGuard.admits` refuses a hostile mob other than the Wither, or anything carrying one, bound for a dimension with `NO_HOSTILE_MOBS`. | `Refused` | Nothing |
+| `HostileMobGuard.canEnter` refuses a hostile mob other than the Wither, or anything carrying one, bound for a dimension with `NO_HOSTILE_MOBS`. | `Refused` | Nothing |
 | Otherwise | `Travel` with the destination | The steps below |
 
 1. The entity's X and Z are scaled by the two dimensions' coordinate scales and clamped to the destination's world border.
 2. `computeArrivalTarget` builds the `ArrivalTarget` from the destination's terrain. `Flat` gives `OnFlatSurface` at `computeSurfaceY()`. `Generated` terrain and the Overworld give `OnTerrain` at the scaled position.
-3. `ExitPortalFinder` runs the POI search for an existing portal of the same variant in a square of radius `max(16, portalSearchRadius / coordinateScale)`. It keeps only POI positions that hold the variant's own portal block, so a stale POI is skipped, and takes the nearest and then the lowest.
-4. When none exists, `ExitPortalFinder` has `PortalPositionFinder` pick a site and `PortalStructureBuilder` build the portal there with the corners described below. When no site exists, the traveler sees the no-safe-location message and stays put.
+3. `ExitPortalFinder.locate` runs the POI search for an existing portal of the same variant in a square of radius `max(16, portalSearchRadius / coordinateScale)`. It keeps only POI positions that hold the variant's own portal block, so a stale POI is skipped, and takes the nearest and then the lowest.
+4. When none exists, `ExitPortalFinder.create` has `PortalPositionFinder` pick a site and `PortalStructureBuilder` build the portal there with the corners described below. When no site exists, it returns `NoSafeSite`, and the traveler sees the no-safe-location message and stays put.
 5. `PortalExitSelector` picks where the traveler appears.
 
 ### Exit portal corners
 
-`getPortalDestination` reads the source portal's corners through `PortalFrameReader` at the source portal block, and `PortalCornerMaterials.copyAll` maps them onto the exit portal by `PortalCorner`. Bottom corners stay at the bottom and top corners at the top. The corner at the lower coordinate along the source portal's axis goes to the corner at the lower coordinate along the exit's axis, which is the same axis.
+`PortalTravel.findPassage` reads the source portal's corners through `PortalFrameReader` at the source portal block, and `PortalCornerMaterials.copyAll` maps them onto the exit portal by `PortalCorner`. Bottom corners stay at the bottom and top corners at the top. The corner at the lower coordinate along the source portal's axis goes to the corner at the lower coordinate along the exit's axis, which is the same axis.
 
 Each copied state is replaced by the default state of its infested host, and a block outside the corner tag is replaced by the variant's default corner. That keeps a player from swapping valuable blocks into the corners of a lit portal and having them duplicated on the other side. A `FallingBlock`, such as Sand or Gravel, is replaced by the default corner at the bottom corners only, since nothing checks what lies under the platform and it would fall. When the source frame cannot be read, all four corners use the default.
 
@@ -271,9 +282,9 @@ The Wither is exempt so that one a player summons inside a mining dimension is n
 
 Every EGMD dimension type sets `has_raids` to false. `EgmdLevels` sets `bed_works` to false wherever `NO_BEDS` applies, so the dimension type and `BedGuard` read the same definition. With `bed_works` false, vanilla `BedBlock.useWithoutItem` blows the bed up, and that method is the only path to the explosion.
 
-`BedGuard` handles the main-hand `PlayerInteractEvent.RightClickBlock` on both sides. When the pure `allowsUse` decision refuses a `BedBlock` and vanilla would use the bed, it cancels the click with `InteractionResult.SUCCESS`, and the server shows `message.egmd.bed.refused` on the action bar.
+`BedGuard` handles `PlayerInteractEvent.RightClickBlock` on both sides. The handler builds a `BedClick` from the event, which holds the clicking hand, the clicked state, the dimension's restrictions, and the player's `Hands`. When the pure `isRefused` decision refuses the click, the handler cancels it with `InteractionResult.SUCCESS`, and the server shows `message.egmd.bed.refused` on the action bar. `isRefused` refuses a main-hand click on a `BedBlock` where `NO_BEDS` applies, which `canUse` judges, unless vanilla would skip the bed.
 
-Vanilla uses the bed only from the main hand, and skips it when the player sneaks holding an item in either hand, unless every held item returns true from `doesSneakBypassUse`. `BedGuard.bypassesBlockUse` mirrors that check from `ServerPlayerGameMode.useItemOn`, and the handler leaves those clicks alone, so a sneaking player can still place a block against a bed. Respawn Anchors are not affected.
+Vanilla uses the bed only from the main hand, and skips it when the player sneaks holding an item in either hand, unless every held item returns true from `doesSneakBypassUse`. `BedGuard.isBypassingBlockUse` mirrors that check from `ServerPlayerGameMode.useItemOn` over the `Hands` record, so a sneaking player can still place a block against a bed. Respawn Anchors are not affected.
 
 ### The Haunted dimension
 
@@ -281,7 +292,7 @@ The Haunted dimension type fixes the time at 18000, which is midnight. Vanilla `
 
 Haunted Woods spawns Spiders and Slimes at weight 100 each, Zombies and Skeletons at 40, and Bats as ambient mobs. Vanilla `Slime.checkSlimeSpawnRules` allows a surface slime only in a biome tagged `minecraft:allows_surface_slime_spawns`, between Y 51 and 69, with odds scaled by moon brightness.
 
-Haunted Woods is in `egmd:allows_full_moon_slime_spawns` instead. When the vanilla check fails for a natural slime in a biome with that tag, `SlimeSpawnChecker` repeats the surface rule with the moon brightness of a full moon and allows the spawn when it passes. Slime chunks below Y 40 still spawn slimes through the vanilla check.
+Haunted Woods is in `egmd:allows_full_moon_slime_spawns` instead. When the vanilla check fails for a natural slime in a biome with that tag, `SlimeSpawnChecker` repeats the surface rule with the moon brightness of a full moon and allows the spawn when it passes. The handler builds a `SpawnCandidate` from the event and asks the pure `canGrantFullMoonSpawn` decision, which reads the random roll, the light, and the vanilla mob spawn rules through a supplier only once the candidate qualifies. Slime chunks below Y 40 still spawn slimes through the vanilla check.
 
 The biome generates the vanilla Overworld carvers, lakes, geodes, dungeons, springs, ores, and soft disks, the Dark Forest vegetation, fossils, and the patches and disks from `HauntedFeatures`. The level stem uses a `FixedBiomeSource`, and the biome is in no structure tag, so no structures generate.
 
@@ -317,19 +328,21 @@ On this NeoForge build, `@EventBusSubscriber` registers each handler on the bus 
 
 A unit test therefore never checks tag membership, and logic that depends on a tag takes a `Predicate<BlockState>` that the test supplies, as `PortalCornerMaterials` does. Tag contents are tested in GameTests, where the server loads data tags.
 
-**GameTests** live in `src/gameTest`. Each holder class carries `@GameTestHolder(Egmd.MOD_ID)` and `@PrefixGameTestTemplate(false)`, and each test names its template through `GameTestTemplates.EMPTY_7X7X7`, which resolves to `src/gameTest/resources/data/egmd/structure/empty_7x7x7.nbt`. The GameTest server loads only the vanilla dimensions, so behavior that needs an EGMD dimension loaded is tested through its pure decision method. The rule decisions take a `Set<Restriction>`, so their tests use `RestrictionsFaker` rather than a registered dimension.
+**GameTests** live in `src/gameTest`. Each holder class carries `@GameTestHolder(Egmd.MOD_ID)` and `@PrefixGameTestTemplate(false)`, and each test names its template through `GameTestTemplates.EMPTY_7X7X7`, which resolves to `src/gameTest/resources/data/egmd/structure/empty_7x7x7.nbt`. The GameTest server loads only the vanilla dimensions, so behavior that needs an EGMD dimension loaded is tested through its pure decision method. `PortalTravel.chooseRoute` and the refusals of `chooseIgnition` take values and are unit tested, and the `Lights` outcome is tested in GameTests because it depends on the corner tags. The rule decisions take a `Set<Restriction>`, so their tests use `RestrictionsFaker` rather than a registered dimension.
+
+**Generated test data** comes from a `Faker` that each test owns. A unit test class registers a `SeededFaker` in an instance field, and a GameTest calls `GameTestFakers.create(helper)` in its first statement. Each faker class takes that `Faker` in its constructor. A failing unit test reports its seed, the GameTest log shows each test's seed, and `-Dfaker.seed=<seed>` on the Gradle command line replays it in `test` and in `runGameTestServer`.
 
 **Fixtures** live in the `testFixtures` source set from Gradle's `java-test-fixtures` plugin, shared by the unit tests and the GameTests. The convention plugin binds `main`, `testFixtures`, `gameTest`, and `datagen` to the `egmd` mod, so the dev runs and the unit-test runtime load them as one mod, while the jar contains only `main`. Datafaker is also on `additionalRuntimeClasspath`, because the GameTests and fixtures that the dev runs load use it.
 
 ## Coding standards
 
-Code follows the frie-skills skills `brandon-standards` with its `references/java.md`, `neoforge-modding`, and `engineering-patterns`. Only the repo-specific facts below are recorded here.
+Code follows the frie skills `frie-core:engineering-patterns`, `frie-java:standards`, `frie-gamedev:standards`, and `frie-neoforge:standards`. Only the repo-specific facts below are recorded here.
 
 - The mod has no `api` package.
 - Each fixed translation key is a constant in its feature (`DimensionMessages`, `PortalMessages`, `PortalConfig`), and its English text is in `EgmdLanguageProvider`. Corner hint keys come from `PortalVariant.getCornerHintKey()`.
 - The igniter tag key is `PortalIgnitionHandler.PORTAL_IGNITERS`, and its contents in `EgmdItemTagsProvider` are Flint and Steel, the optional `c:tools/igniter` tag, and the optional `create_unbreakable_tools_series:unbreakable_netherite_flint_and_steel`.
 - The full moon slime biome tag key is `SlimeSpawnChecker.ALLOWS_FULL_MOON_SLIME_SPAWNS`, and its contents are in `EgmdBiomeTagsProvider`.
-- Each corner tag key comes from `PortalVariant.getCornerTag()`, and its contents are in `EgmdBlockTagsProvider`. The `c:` tags are required references, since data generation loads NeoForge alongside the mod.
+- Each corner tag key is created once, in the `PortalVariant` constructor, and read through `PortalVariant.cornerTag()`, and its contents are in `EgmdBlockTagsProvider`. The `c:` tags are required references, since data generation loads NeoForge alongside the mod.
 
 ## Resource locations
 

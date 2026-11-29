@@ -26,18 +26,14 @@ public final class PlayerRelocator {
 
         switch (chooseRescue(player.level().dimension(), () -> assessFooting(player))) {
             case LoginRescue.Stay stay -> {}
-            case LoginRescue.LiftToClearSpace(BlockPos clearSpace) -> {
-                Vec3 target = Vec3.atBottomCenterOf(clearSpace);
-                player.teleportTo(target.x, target.y, target.z);
-                notifyRelocated(player);
-            }
+            case LoginRescue.LiftToClearSpace(BlockPos clearSpace) -> liftToClearSpace(player, clearSpace);
             case LoginRescue.SendToOverworld sendToOverworld -> sendToOverworld(player);
         }
     }
 
     static LoginRescue chooseRescue(ResourceKey<Level> dimension, Supplier<Footing> footing) {
         boolean flat = EgmdDimensions.find(dimension)
-                .map(egmd -> egmd.terrain() instanceof Terrain.Flat)
+                .map(definition -> definition.terrain() instanceof Terrain.Flat)
                 .orElse(false);
         if (!flat) {
             return new LoginRescue.Stay();
@@ -59,6 +55,12 @@ public final class PlayerRelocator {
                 .findAbove(player.blockPosition())
                 .<Footing>map(Footing.Buried::new)
                 .orElseGet(Footing.Entombed::new);
+    }
+
+    private static void liftToClearSpace(ServerPlayer player, BlockPos clearSpace) {
+        Vec3 target = Vec3.atBottomCenterOf(clearSpace);
+        player.teleportTo(target.x, target.y, target.z);
+        notifyRelocated(player);
     }
 
     private static void sendToOverworld(ServerPlayer player) {

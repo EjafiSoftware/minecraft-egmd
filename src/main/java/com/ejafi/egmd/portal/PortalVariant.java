@@ -13,9 +13,23 @@ public record PortalVariant(
         Block frameBlock,
         Block defaultCornerBlock,
         MapColor mapColor,
-        int tintColor) {
-    public TagKey<Block> getCornerTag() {
-        return TagKey.create(Registries.BLOCK, Egmd.createLocation(id + "_corners"));
+        int tintColor,
+        TagKey<Block> cornerTag) {
+    public PortalVariant(
+            String id,
+            EgmdDimension dimension,
+            Block frameBlock,
+            Block defaultCornerBlock,
+            MapColor mapColor,
+            int tintColor) {
+        this(
+                id,
+                dimension,
+                frameBlock,
+                defaultCornerBlock,
+                mapColor,
+                tintColor,
+                TagKey.create(Registries.BLOCK, Egmd.createLocation(id + "_corners")));
     }
 
     public String getCornerHintKey() {

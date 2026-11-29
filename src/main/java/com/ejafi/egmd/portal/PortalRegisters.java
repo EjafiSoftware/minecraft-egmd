@@ -25,6 +25,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class PortalRegisters {
+    private static final int PORTAL_LIGHT_LEVEL = 11;
+    private static final float UNBREAKABLE_STRENGTH = -1.0F;
+    private static final int POI_MAX_TICKETS = 1;
+    private static final int POI_VALID_RANGE = 1;
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Egmd.MOD_ID);
     private static final DeferredRegister<PoiType> POI_TYPES =
             DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, Egmd.MOD_ID);
@@ -38,7 +42,8 @@ public final class PortalRegisters {
     private static final Map<PortalVariant, DeferredHolder<PoiType, PoiType>> PORTAL_POI_TYPES =
             registerPerVariant(variant -> POI_TYPES.register(variant.id(), () -> {
                 DimensionPortalBlock block = getPortalBlock(variant).get();
-                return new PoiType(Set.copyOf(block.getStateDefinition().getPossibleStates()), 1, 1);
+                return new PoiType(
+                        Set.copyOf(block.getStateDefinition().getPossibleStates()), POI_MAX_TICKETS, POI_VALID_RANGE);
             }));
 
     public static final DeferredHolder<ParticleType<?>, ParticleType<ColorParticleOption>> PORTAL_SPARK =
@@ -82,9 +87,9 @@ public final class PortalRegisters {
         return BlockBehaviour.Properties.of()
                 .mapColor(color)
                 .noCollission()
-                .strength(-1.0F)
+                .strength(UNBREAKABLE_STRENGTH)
                 .sound(SoundType.GLASS)
-                .lightLevel(state -> 11)
+                .lightLevel(state -> PORTAL_LIGHT_LEVEL)
                 .noLootTable()
                 .pushReaction(PushReaction.BLOCK);
     }

@@ -17,10 +17,10 @@ final class PortalCornerMaterials {
     }
 
     static PortalCornerMaterials create(PortalVariant variant) {
-        return new PortalCornerMaterials(state -> state.is(variant.getCornerTag()), variant.defaultCornerBlock());
+        return new PortalCornerMaterials(state -> state.is(variant.cornerTag()), variant.defaultCornerBlock());
     }
 
-    boolean acceptsAll(Map<PortalCorner, BlockState> corners) {
+    boolean canAcceptAll(Map<PortalCorner, BlockState> corners) {
         return corners.size() == PortalCorner.values().length
                 && corners.values().stream()
                         .map(PortalCornerMaterials::resolveHost)

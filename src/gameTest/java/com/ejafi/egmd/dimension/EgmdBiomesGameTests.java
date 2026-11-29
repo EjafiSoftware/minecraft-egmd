@@ -18,7 +18,7 @@ public final class EgmdBiomesGameTests {
     private EgmdBiomesGameTests() {}
 
     @GameTest(template = GameTestTemplates.EMPTY_7X7X7)
-    public static void haunted_woods_holds_only_full_moon_slime_spawn_tag_by_default(GameTestHelper helper) {
+    public static void tags_holds_only_full_moon_slime_spawn_tag_when_biome_is_haunted_woods(GameTestHelper helper) {
         Set<TagKey<Biome>> tags = helper.getLevel()
                 .registryAccess()
                 .registryOrThrow(Registries.BIOME)

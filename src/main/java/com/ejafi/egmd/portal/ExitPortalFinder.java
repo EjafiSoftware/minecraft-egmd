@@ -1,5 +1,6 @@
 package com.ejafi.egmd.portal;
 
+import com.mojang.logging.LogUtils;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
@@ -12,8 +13,11 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.block.state.BlockState;
+import org.slf4j.Logger;
 
 final class ExitPortalFinder {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private final ServerLevel level;
     private final ResourceKey<PoiType> poiTypeKey;
     private final DimensionPortalBlock portalBlock;
@@ -24,10 +28,26 @@ final class ExitPortalFinder {
         this.portalBlock = PortalRegisters.getPortalBlock(variant).get();
     }
 
-    Optional<PortalFrame> findOrCreate(ArrivalTarget target, Map<PortalCorner, BlockState> corners) {
+    ExitPortal locate(ArrivalTarget target, Map<PortalCorner, BlockState> corners) {
         return findPortalAround(target.footprint().origin())
                 .map(this::findFrameAround)
-                .or(() -> createPortal(target, corners));
+                .<ExitPortal>map(ExitPortal.Ready::new)
+                .orElseGet(() -> create(target, corners));
+    }
+
+    ExitPortal create(ArrivalTarget target, Map<PortalCorner, BlockState> corners) {
+        Optional<PortalSite> found = PortalPositionFinder.find(level, target);
+        if (found.isEmpty()) {
+            LOGGER.warn(
+                    "No safe place to build a portal near {} in dimension {}",
+                    target.footprint().origin(),
+                    level.dimension().location());
+            return new ExitPortal.NoSafeSite();
+        }
+
+        PortalSite site = found.orElseThrow();
+        new PortalStructureBuilder(portalBlock, corners).build(level, site);
+        return new ExitPortal.Ready(site.footprint().locateFrame());
     }
 
     Optional<BlockPos> findPortalAround(BlockPos pos) {
@@ -61,11 +81,9 @@ final class ExitPortalFinder {
         return new PortalFrame(interior, axis);
     }
 
-    private Optional<PortalFrame> createPortal(ArrivalTarget target, Map<PortalCorner, BlockState> corners) {
-        var builder = new PortalStructureBuilder(portalBlock, corners);
-        return PortalPositionFinder.find(level, target).map(site -> {
-            builder.build(level, site);
-            return site.footprint().locateFrame();
-        });
+    sealed interface ExitPortal {
+        record Ready(PortalFrame frame) implements ExitPortal {}
+
+        record NoSafeSite() implements ExitPortal {}
     }
 }
