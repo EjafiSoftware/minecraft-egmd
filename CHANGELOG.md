@@ -3,30 +3,30 @@
 ## [2.1.1]
 
 ### Fixed
-- A new exit portal is built on the ground instead of on top of trees.
-- Portal travelers no longer step out into lava or fire.
+- New exit portals are built on the ground instead of on top of trees.
+- You no longer step out of a portal into lava or fire.
 
 ## [2.1.0]
 
 ### Added
-- The Haunted dimension, reached through a Bone Block portal with carved pumpkin or jack o'lantern corners.
-- The Haunted dimension is always midnight, and spiders and slimes spawn there often.
+- The Haunted dimension. You get there through a Bone Block portal with Carved Pumpkin or Jack o'Lantern corners.
+- It's always midnight in the Haunted dimension, and Spiders and Slimes spawn there often.
 - Slimes spawn on the Haunted surface every night, whatever the moon phase.
 
 ## [2.0.0]
 
 ### Changed
-- Portal frames need corner blocks to light. Portals that are already lit keep working.
+- Portal frames need corner blocks to light. Portals you've already lit keep working.
 - Beds in a mining dimension no longer explode.
 - Nether Mining has less Ancient Debris.
 - The Pearl Block is in the Natural Blocks tab.
 
 ### Added
 - Silk Touch and Fortune work on the Pearl Block.
-- A frame with the wrong corners shows which corner blocks it needs.
+- A frame with the wrong corners tells you which corner blocks it needs.
 
 ### Fixed
-- A Wither built in a mining dimension no longer disappears.
+- A Wither you build in a mining dimension no longer disappears.
 - Portals no longer link to a portal location that holds a different block.
 
 ### Removed
@@ -36,37 +36,27 @@
 
 ### Fixed
 - Lighting a portal with a Fire Charge uses up the Fire Charge.
-- Spectators cannot light portals.
-- Adventure mode's building rules apply to lighting portals.
+- Spectators can't light portals, and adventure mode's building rules apply to lighting them.
 - Frames that include Infested Cobblestone light.
-- Fluids cannot be placed in or flow into portal blocks.
+- Fluids can't be placed in portal blocks or flow into them.
 
 ### Changed
-- A portal links only the Overworld and its own mining dimension.
-- A frame built in any other dimension does not light.
-- Beds explode in Overworld Mining, as they do in the other mining dimensions.
-- Raids cannot start in Overworld Mining.
+- A portal only links the Overworld and its own mining dimension, and a frame built in any other dimension doesn't light.
+- Beds explode in Overworld Mining, like they do in the other mining dimensions.
+- Raids can't start in Overworld Mining.
 - A portal built in a mining dimension sits on the dimension's flat surface.
-- A portal clears room for itself when no open site is near its destination.
-- A portal never replaces containers, other portals, or unbreakable blocks when it clears room.
-- An arriving entity lands in front of the portal.
-- An arriving entity lands behind the portal when the front is blocked, and inside it when both sides are blocked.
-- `/egmd regenerate` moves players to clear ground at the Overworld spawn.
-- `/egmd regenerate` reports how many players it moved.
-- `/egmd regenerate` fails and reports a count when it cannot move every player.
+- A portal clears room for itself when there's no open site near its destination, but it never replaces containers, other portals, or unbreakable blocks.
+- Anything that comes through a portal lands in front of it, behind it when the front is blocked, or inside it when both sides are blocked.
+- `/egmd regenerate` moves players to clear ground at the Overworld spawn and reports how many it moved. It fails and reports a count when it can't move everyone.
 - End Mining prismarine veins mix Prismarine, Prismarine Bricks, and Dark Prismarine.
 
 ### Added
-- Hostile mobs cannot enter a mining dimension.
-- An entity carrying a hostile mob cannot enter a mining dimension.
-- `/egmd regenerate` closes the dimension's portals until the server stops.
-- A portal into a closed dimension tells the player that the dimension is closed.
-- A player who logs in to a dimension closed for regeneration moves to the Overworld spawn and receives a message.
-- A player who logs in inside solid blocks in a mining dimension moves up to the first space that fits them.
-- A player who logs in inside solid blocks with no space above moves to the Overworld spawn.
+- Hostile mobs can't enter a mining dimension, and neither can anything carrying one.
+- `/egmd regenerate` closes the dimension's portals until the server stops. A portal into a closed dimension tells you it's closed, and if you log in to one, you're moved to the Overworld spawn and get a message.
+- If you log in inside solid blocks in a mining dimension, you're moved up to the first space you fit in, or to the Overworld spawn when there's no space above.
 - Clicking a fire on the bottom of a frame lights the portal.
 - Lighting a portal plays the igniter's sound.
-- A portal tells the player when it finds no safe place on the other side.
+- A portal tells you when it can't find a safe place on the other side.
 - Portals have an animated texture.
 
 ## [1.2.0]
