@@ -2,6 +2,12 @@
 
 EGMD is a NeoForge mod for Minecraft 1.21.1 that adds three flat, ore-rich mining dimensions, so you can mine as much as you want and leave your main world intact. It also adds the Haunted dimension, a dark forest where it's always midnight and Spiders and Slimes spawn often.
 
+## Requirements
+
+- Minecraft 1.21.1
+- NeoForge 21.1 or later
+- EGMD on both the server and the client
+
 ## Player Guide
 
 ### Portals
@@ -54,3 +60,15 @@ These rules apply only in the mining dimensions.
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | `portalSearchRadius` | 128 | 16 to 512 | How far, in blocks, to look for an existing portal before building a new one. Nether Mining divides it by 8, with a minimum of 16. Large values cause a lag spike the first time a portal searches an unexplored area. |
+
+## Support
+
+Report a bug or ask for a feature in the [issue tracker](https://github.com/EjafiSoftware/minecraft-egmd/issues). [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+
+## Development
+
+[AGENTS.md](AGENTS.md) covers the build, the tests, and the source layout. EGMD uses Mojang's official mapping names with Parchment parameter names, under the [Mojang License](https://github.com/NeoForged/NeoForm/blob/main/Mojang.md).
+
+## License
+
+EGMD is available under the [MIT License](LICENSE).
