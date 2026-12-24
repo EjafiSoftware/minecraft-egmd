@@ -21,13 +21,13 @@ public final class EgmdDimensionFaker {
     }
 
     public static EgmdDimension pickRegistered(Faker faker) {
-        return faker.options().nextElement(EgmdDimensions.ALL);
+        return faker.selection().oneOf(EgmdDimensions.ALL);
     }
 
     public static EgmdDimension pickRegistered(Faker faker, Predicate<EgmdDimension> filter) {
         List<EgmdDimension> matching =
                 EgmdDimensions.ALL.stream().filter(filter).toList();
-        return faker.options().nextElement(matching);
+        return faker.selection().oneOf(matching);
     }
 
     public EgmdDimension generate() {

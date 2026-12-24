@@ -15,8 +15,8 @@ final class SpawnCandidateFaker {
     private int y;
 
     SpawnCandidateFaker(Faker faker) {
-        spawnType = faker.options().option(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION);
-        difficulty = faker.options().option(Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD);
+        spawnType = faker.selection().oneOf(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION);
+        difficulty = faker.selection().oneOf(Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD);
         y = faker.number().numberBetween(SURFACE_MIN_Y, SURFACE_MAX_Y + 1);
     }
 

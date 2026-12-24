@@ -256,7 +256,7 @@ public final class PortalIgnitionHandlerGameTests {
                 makePlayerHoldingFlintAndSteel(helper, GameType.SURVIVAL),
                 InteractionHand.MAIN_HAND,
                 fire,
-                new BlockHitResult(Vec3.atCenterOf(fire), faker.options().option(Direction.class), fire, false)));
+                new BlockHitResult(Vec3.atCenterOf(fire), faker.selection().oneOf(Direction.class), fire, false)));
 
         PortalGameTestSupport.assertInteriorHolds(
                 helper, Axis.X, PortalGameTestSupport.getPortalState(variant, Axis.X));

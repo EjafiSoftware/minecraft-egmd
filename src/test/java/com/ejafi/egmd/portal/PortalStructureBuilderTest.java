@@ -41,7 +41,7 @@ class PortalStructureBuilderTest {
 
     private final FakeLevel level = new FakeLevel();
     private final DimensionPortalBlock portalBlock = PortalRegisters.getPortalBlock(
-                    faker.options().nextElement(PortalVariants.ALL))
+                    faker.selection().oneOf(PortalVariants.ALL))
             .get();
     private final Map<PortalCorner, BlockState> corners = new PortalCornersFaker(faker).generate();
     private final PortalStructureBuilder builder = new PortalStructureBuilder(portalBlock, corners);

@@ -20,7 +20,7 @@ class PlayerRelocatorTest {
 
     @Test
     void chooseRescue_leavesPlayerInPlace_whenDimensionIsVanilla() {
-        ResourceKey<Level> vanilla = faker.options().option(Level.OVERWORLD, Level.NETHER, Level.END);
+        ResourceKey<Level> vanilla = faker.selection().oneOf(Level.OVERWORLD, Level.NETHER, Level.END);
 
         PlayerRelocator.LoginRescue rescue = PlayerRelocator.chooseRescue(vanilla, this::generateFooting);
 
@@ -65,8 +65,8 @@ class PlayerRelocatorTest {
     }
 
     private PlayerRelocator.Footing generateFooting() {
-        return faker.options()
-                .option(
+        return faker.selection()
+                .oneOf(
                         new PlayerRelocator.Footing.Standing(),
                         new PlayerRelocator.Footing.Buried(new BlockPosFaker(faker).generate()),
                         new PlayerRelocator.Footing.Entombed());

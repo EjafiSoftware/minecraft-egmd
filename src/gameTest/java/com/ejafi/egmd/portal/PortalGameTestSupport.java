@@ -32,7 +32,7 @@ final class PortalGameTestSupport {
     private PortalGameTestSupport() {}
 
     static PortalVariant pickVariant(Faker faker) {
-        return faker.options().nextElement(PortalVariants.ALL);
+        return faker.selection().oneOf(PortalVariants.ALL);
     }
 
     static BlockState getPortalState(PortalVariant variant, Axis axis) {
