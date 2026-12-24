@@ -18,7 +18,7 @@ final class PortalFootprintFaker {
     }
 
     static Axis generateAxis(Faker faker) {
-        return faker.options().option(Axis.X, Axis.Z);
+        return faker.selection().oneOf(Axis.X, Axis.Z);
     }
 
     PortalFootprintFaker withOriginX(int x) {

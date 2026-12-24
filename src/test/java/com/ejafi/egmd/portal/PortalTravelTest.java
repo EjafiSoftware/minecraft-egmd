@@ -42,7 +42,7 @@ class PortalTravelTest {
     @Test
     void resolveDestination_leadsNowhere_whenPortalStandsInVanillaDimensionOtherThanOverworld() {
         Optional<ResourceKey<Level>> destination = PortalTravel.resolveDestination(
-                faker.options().option(Level.NETHER, Level.END), portalDimension.levelKey());
+                faker.selection().oneOf(Level.NETHER, Level.END), portalDimension.levelKey());
 
         assertThat(destination).isEmpty();
     }
@@ -68,7 +68,7 @@ class PortalTravelTest {
     @Test
     void chooseRoute_leavesPortalUnlinked_whenPortalStandsInAnotherDimension() {
         PortalTravel.PortalRoute route = PortalTravel.chooseRoute(
-                faker.options().option(Level.NETHER, Level.END), portalDimension.levelKey(), restrictions -> true);
+                faker.selection().oneOf(Level.NETHER, Level.END), portalDimension.levelKey(), restrictions -> true);
 
         assertThat(route).isEqualTo(new PortalTravel.PortalRoute.Unlinked());
     }

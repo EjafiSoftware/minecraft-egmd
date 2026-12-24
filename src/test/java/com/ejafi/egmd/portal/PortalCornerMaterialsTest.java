@@ -18,9 +18,9 @@ class PortalCornerMaterialsTest {
     @RegisterExtension
     final SeededFaker faker = new SeededFaker();
 
-    private final Block fallback = faker.options().option(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
+    private final Block fallback = faker.selection().oneOf(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
     private final Map<PortalCorner, BlockState> source = new PortalCornersFaker(faker).generate();
-    private final PortalCorner rejectedCorner = faker.options().option(PortalCorner.class);
+    private final PortalCorner rejectedCorner = faker.selection().oneOf(PortalCorner.class);
 
     @Test
     void copyAll_keepsEachSourceStateAtItsCorner_whenEveryStateIsAccepted() {

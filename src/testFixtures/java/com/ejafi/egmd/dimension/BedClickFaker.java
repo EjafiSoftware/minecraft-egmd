@@ -29,10 +29,10 @@ final class BedClickFaker {
     }
 
     static BlockState generateBedState(Faker faker) {
-        return faker.options()
-                .nextElement(BEDS)
+        return faker.selection()
+                .oneOf(BEDS)
                 .defaultBlockState()
-                .setValue(BedBlock.PART, faker.options().option(BedPart.class));
+                .setValue(BedBlock.PART, faker.selection().oneOf(BedPart.class));
     }
 
     BedClickFaker withHand(InteractionHand hand) {

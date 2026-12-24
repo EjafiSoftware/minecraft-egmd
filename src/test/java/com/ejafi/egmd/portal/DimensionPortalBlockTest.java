@@ -24,7 +24,7 @@ class DimensionPortalBlockTest {
     void fill_placesPortalBlocksAlignedToAxisThroughoutInterior_whenAxisIsX() {
         var level = new FakeLevel();
         DimensionPortalBlock portalBlock = PortalRegisters.getPortalBlock(
-                        faker.options().nextElement(PortalVariants.ALL))
+                        faker.selection().oneOf(PortalVariants.ALL))
                 .get();
         BlockPos minCorner = new BlockPosFaker(faker).generate();
 

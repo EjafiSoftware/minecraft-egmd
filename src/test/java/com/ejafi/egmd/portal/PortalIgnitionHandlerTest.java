@@ -15,7 +15,7 @@ class PortalIgnitionHandlerTest {
     final SeededFaker faker = new SeededFaker();
 
     private final FakeLevel level = new FakeLevel();
-    private final PortalVariant variant = faker.options().nextElement(PortalVariants.ALL);
+    private final PortalVariant variant = faker.selection().oneOf(PortalVariants.ALL);
     private final PortalFrame frame = new PortalFrameFaker(faker).generate();
 
     @Test
@@ -29,7 +29,7 @@ class PortalIgnitionHandlerTest {
 
     @Test
     void isIgniter_rejectsItem_whenItCannotStartFire() {
-        var stack = new ItemStack(faker.options().option(Items.STONE, Items.STICK, Items.DIAMOND_PICKAXE));
+        var stack = new ItemStack(faker.selection().oneOf(Items.STONE, Items.STICK, Items.DIAMOND_PICKAXE));
 
         boolean igniter = PortalIgnitionHandler.isIgniter(stack);
 
@@ -116,7 +116,7 @@ class PortalIgnitionHandlerTest {
         PortalIgnitionHandler.Ignition ignition = PortalIgnitionHandler.chooseIgnition(
                 level,
                 new IgnitionAttemptFaker(faker, frame)
-                        .withDimension(faker.options().option(Level.NETHER, Level.END))
+                        .withDimension(faker.selection().oneOf(Level.NETHER, Level.END))
                         .generate());
 
         assertThat(ignition).isEqualTo(new PortalIgnitionHandler.Ignition.Ignored());

@@ -31,7 +31,7 @@ final class FlatTerrainFaker {
     }
 
     static FlatLayerInfo generateLayer(Faker faker, int height) {
-        return new FlatLayerInfo(height, faker.options().nextElement(LAYER_BLOCKS));
+        return new FlatLayerInfo(height, faker.selection().oneOf(LAYER_BLOCKS));
     }
 
     FlatTerrainFaker withMinY(int minY) {

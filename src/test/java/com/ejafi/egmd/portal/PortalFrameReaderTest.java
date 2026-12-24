@@ -63,7 +63,7 @@ class PortalFrameReaderTest {
     void find_findsWholeFrame_whenStartedFromAnyInteriorCell() {
         frameBuilder.build(frame);
 
-        Optional<PortalFrame> found = reader.find(faker.options().nextElement(listInteriorCells()), Axis.X);
+        Optional<PortalFrame> found = reader.find(faker.selection().oneOf(listInteriorCells()), Axis.X);
 
         assertThat(found).usingRecursiveComparison().isEqualTo(Optional.of(frame));
     }
@@ -137,8 +137,7 @@ class PortalFrameReaderTest {
     @Test
     void find_findsFrame_whenFireBurnsInsideTheFrame() {
         frameBuilder.build(frame);
-        level.setBlock(
-                faker.options().nextElement(listInteriorCells()), Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(faker.selection().oneOf(listInteriorCells()), Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
 
         Optional<PortalFrame> found = reader.find(interiorMinCorner, Axis.X);
 
@@ -181,7 +180,7 @@ class PortalFrameReaderTest {
     void isComplete_reportsIncomplete_whenOneInteriorPortalBlockIsMissing() {
         frameBuilder.build(frame);
         portalBlock.fill(level, frame);
-        level.removeBlock(faker.options().nextElement(listInteriorCells()), false);
+        level.removeBlock(faker.selection().oneOf(listInteriorCells()), false);
 
         boolean complete = reader.isComplete(frame);
 
@@ -192,7 +191,7 @@ class PortalFrameReaderTest {
     void isEmpty_reportsOccupied_whenInteriorAlreadyHoldsPortalBlocks() {
         frameBuilder.build(frame);
         level.setBlock(
-                faker.options().nextElement(listInteriorCells()),
+                faker.selection().oneOf(listInteriorCells()),
                 portalBlock
                         .defaultBlockState()
                         .setValue(DimensionPortalBlock.AXIS, PortalFootprintFaker.generateAxis(faker)),
@@ -236,7 +235,7 @@ class PortalFrameReaderTest {
 
     @Test
     void resolveInfestedHost_returnsBlockItself_whenStateIsNotInfested() {
-        Block block = faker.options().option(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
+        Block block = faker.selection().oneOf(Blocks.COBBLESTONE, Blocks.NETHERRACK, Blocks.END_STONE);
 
         Block host = PortalFrameReader.resolveInfestedHost(block.defaultBlockState());
 
