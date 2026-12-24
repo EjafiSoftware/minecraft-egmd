@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.2]
+
+### Changed
+- Nothing changes in game. This release only cleans up the code and updates the build tooling.
+
 ## [2.1.1]
 
 ### Fixed
